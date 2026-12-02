@@ -56,7 +56,10 @@ running = (
 )
 made = switches.get(SLOT, '')
 if (
-    [field(made, 'func'), field(made, 'def'), field(made, 'delay')] == ['FUNC_AND', '"!L4,!L5"', str(DELAY)]
+    # Or as k110s_log_sa.py leaves it, on SA alone.
+    field(made, 'func') == 'FUNC_AND'
+    and field(made, 'def') in ['"!L4,!L5"', '"!L5,!L5"']
+    and field(made, 'delay') == str(DELAY)
     and field(log, 'swtch') == f'"L{SLOT + 1}"'
 ):
     print(f'{model}: it logs once the motor may run for 3 s already')

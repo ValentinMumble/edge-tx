@@ -762,7 +762,7 @@ logicalSw:
       duration: 0
    7:
       func: FUNC_AND
-      def: "!L4,!L5"
+      def: "!L5,!L5"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -841,6 +841,10 @@ customFn:
       swtch: "L11"
       func: PLAY_TRACK
       def: "ratlow,1,1x"
+   12:
+      swtch: "SH2"
+      func: PLAY_TRACK
+      def: "lq,1,1x"
 thrTraceSrc: ch(8)
 switchWarning: 
    SA:

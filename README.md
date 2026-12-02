@@ -76,10 +76,10 @@ Session also wants it gone 15 s, so a dropout before take-off is not counted eit
 is 6G (self-level, else 3D), SE picks the idle up: IU1 (up) Low RPM (a steady 55%, 60 at the stick's ends; soft pitch,
 CPL, -80% to +48%, hovering at about +12% stick), IU2 65% (70 at the ends; pitch CP2, -52% to +60%, gentle around a hover at IU1's stick, so switching does not sink it, `k110s_iu2_softer.py`), IU3 90% (pitch CP3, ±90%), each throttle a gentle V and every idle up
 hovering at about +25% stick (`k110s_low_speed.py`, `k110s_low_pitch.py`, `k110s_low_inverted.py`, `k110s_low_hover.py`,
-`k110s_low_softer.py`, `k110s_low_centre.py`, `k110s_iu2_power.py`, `k110s_iu2_lower.py`, `k110s_low_lower.py`, `k110s_idle_pitch.py`). SB does nothing. SH held is a rescue, built
+`k110s_low_softer.py`, `k110s_low_centre.py`, `k110s_iu2_power.py`, `k110s_iu2_lower.py`, `k110s_low_lower.py`, `k110s_idle_pitch.py`). SB does nothing. SH held is a rescue, called out as on the M2 EVO (`k110s_rescue_sound.py`), built
 as the M2 EVO's: 6G, the pitch flat, then +40% after 0.1 s (`k110s_rescue.py`, `k110s_rescue_softer.py`). Its failsafe: No pulses (`k110s_failsafe.py`). Its Pack timer counts down 4:00 of
 real flying time (`k110s_timer_real.py`; it counted by throttle before, on CH9, which stays unused) and stops in hold; it starts again while disarmed. Its screen: the K110Cockpit under the top bar. It logs to the
-card once the motor may run (armed, out of hold) for 3 s in a row, a line every 0.2 s (sticks, switches, outputs; no
+card once armed (SA) for 3 s in a row, throttle hold or not, so a pack stays one file (`k110s_log_sa.py`), a line every 0.2 s (sticks, switches, outputs; no
 battery, as it has no telemetry): S-FHSS is one-way, so the radio cannot tell the heli is on, and switches flipped on
 the bench each made a log.
 
