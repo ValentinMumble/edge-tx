@@ -1,6 +1,16 @@
 # Moving to the RadioMaster GX10
 
-The plan for replacing the TX16S with a RadioMaster GX10, written on 16 November 2026 before buying it.
+The plan for replacing the TX16S with a RadioMaster GX10, written on 16 November 2026 before buying it, and brought up to
+date on 2 December 2026 (the standard GX10, not the MAX; the switch uses added since 16 Nov; an offer of 230 for the
+TX16S).
+
+## The radio: the standard GX10
+
+The standard GX10 ($129.99 at RadioMaster, €141.59 at Rotorama, shipping from 9 Dec 2026), not the MAX ($40 more, AG01
+Mini gimbals). Its sticks are X4-V2 Hall gimbals, smaller than the TX16S's AG01: calibrate them on arrival, and expect
+the rates and expo to feel different at first (check them on the sim before a flight). It takes 2 × 18650 cells (not
+included), charged over USB-C. The screen is a 2.8" colour touchscreen, 320 × 240. Its STM32 H7 makes menus and Lua
+widgets quicker than the TX16S's F4; the link speed stays the same, set by FrSky X2 and S-FHSS.
 
 ## The link: keep FrSky, add a Nano 4-in-1
 
@@ -43,14 +53,18 @@ Both radios run EdgeTX 2.12 with the same Lua API, and the GX10 has a vibration 
 | What                              | Effort | Change                                                                                |
 | --------------------------------- | ------ | ------------------------------------------------------------------------------------- |
 | Mixes, timers, sounds             | None   | The mixes only read logical switches                                                  |
-| SC gyro, SE idle up, SH rescue    | None   | Same names (SH is a back momentary, as now)                                           |
+| SC gyro, SE idle up, SH rescue    | None   | Same names (SH is a back momentary, as now; the K110S's rescue call plays on SH too)  |
 | SF hold                           | None   | 3 positions on the GX10: use its two ends                                             |
 | Arming on SA                      | Small  | SA is a momentary on the GX10: arm on SB (model, sounds, switch warning, widgets)     |
+| The K110S's log (L8)              | None   | Since 2 Dec it runs while not disarmed (L5, read from SA): it follows the arming move |
+| Sim switches (CH10)               | Small  | `sim_switches.py` sends SA on CH10: send SB there, Flightdown's sim reads the channel |
 | K110S Low RPM on SB               | Small  | SB arms on the GX10: Low RPM moves to a SW button                                     |
+| Calibration marks on SB           | Small  | Flightdown marks SB-down stretches: move them to SD (momentary on top), read SD there |
 | Practice rates on SG              | Small  | SG is a momentary at the back on the GX10: practice rates move to a SW button         |
+| Switch reads in Flightdown        | Medium | Practice (SG), marks (SB), the sim's radio feed, the Radio tab: map names per radio   |
 | The link                          | Small  | Internal module off, Multi FrSky X2 LBT (EU) on the external module                   |
 | Pack buttons (`6pos`, P2 in logs) | Medium | SW1 to SW6 as one group: widgets, logs and Flightdown's log import read them          |
-| Cockpit widget                    | Big    | Drawn for 480 × 227 with fixed panel pictures: a new layout for 320 × 240             |
+| Cockpit and K110Cockpit widgets   | Big    | Both 480 × 227 with fixed pictures, reading `sa`, `sg`, `6pos`: redraw for 320 × 240  |
 | Other widgets, top bar            | Check  | They size to their zone, but the top bar is narrower: Timers and FMStatus may not fit |
 | Deploy                            | Small  | The GX10's drive (512 MB inside, an SD card turns it off); never copy `radio.yml`     |
 | Flightdown's Radio tab            | Medium | A 320 × 240 GX10 screen beside the TX16S one                                          |
@@ -62,16 +76,19 @@ Before buying:
 - [x] Find out what is in the M2 EVO: an R-XSR and a Juice Gauge.
 - [x] Check the IRX4 Lite works in the GX10: very likely, only its fit is unproven (see above).
 - [ ] Check a Nano 4-in-1 is in stock (IRX4 Lite from a shop that takes returns, or the RM 4IN1).
-- [ ] Buy the GX10 (the MAX has AG01 gimbals, as the TX16S), two 18650 cells and the 4-in-1.
+- [ ] Buy the standard GX10 (X4-V2 Hall gimbals; not the MAX), two 18650 cells and the 4-in-1.
 
 In this repo and Flightdown, before it arrives:
 
-- [ ] A `gx10` branch: the arming on SB, the pack picked with SW1 to SW6, the Cockpit drawn again for 320 × 240, the
-      other widgets checked at the GX10's zone sizes and in its top bar.
-- [ ] Model scripts for the GX10: SA to SB, the link on the external module, SW1 to SW6 as a group; `six_pos.py` and the
-      TX16S top bar zones left out of its deploy.
+- [ ] A `gx10` branch: the arming on SB, the pack picked with SW1 to SW6, the Cockpit and K110Cockpit drawn again for
+      320 × 240 (and reading the GX10's switches), the other widgets checked at the GX10's zone sizes and in its top bar.
+- [ ] Model scripts for the GX10: SA to SB (with `sim_switches.py`'s CH10), the link on the external module, SW1 to SW6
+      as a group, the K110S's Low RPM and both practice rates on SW buttons; `six_pos.py` and the TX16S top bar zones
+      left out of its deploy.
 - [ ] `deploy.sh` pointed at the GX10's drive.
-- [ ] Flightdown: the pack read from SW1 to SW6 (P2 kept for the old logs), and a GX10 screen in the Radio tab.
+- [ ] Flightdown: switch names per radio (TX16S names kept for the old logs): the pack from SW1 to SW6 (P2), practice
+      rates (SG), calibration marks (SB to SD), the sim's radio feed; and a GX10 screen in the Radio tab.
+- [ ] Check how EdgeTX logs SW1 to SW6 (one column per button or one for the group) before writing the import.
 
 When the radio arrives:
 
@@ -83,13 +100,15 @@ When the radio arrives:
       radio's Bind does nothing on S-FHSS). If it won't bind, sweep Freq tune in steps of 5 while it listens, then set
       the middle of the range it flies in (the TX16S's module bound at 15, flew from -24 to 92, set at 34).
 - [ ] Discover the sensors, then `sensor_ids.py` so VFAS, Curr and mAh are back in their slots.
-- [ ] On the bench, blades off: arming, hold, idle ups, gyro, rescue, failsafe (no pulses), the low battery buzz, the
-      logs.
+- [ ] On the bench, blades off: arming, hold, idle ups, gyro, rescue (and its call), failsafe (no pulses), the low
+      battery buzz, the "battery 50 %" call, the logs (one file per pack while armed).
+- [ ] Sticks calibrated, then the rates tried on the sim (smaller gimbals than the TX16S's).
 - [ ] A hover, then the first logs into Flightdown.
 
-Before selling the TX16S:
+Before selling the TX16S (offer of 230 on 2 Dec 2026; hand it over only once both helis fly on the GX10):
 
-- [ ] Its whole card into `backups/`.
+- [ ] Its whole card into `backups/` (`2026-12-02-full-card` holds the old 250 MB card; take a fresh copy of the 128 GB
+      card after its last deploy, and keep that card: the GX10 takes it, or its 512 MB inside).
 - [ ] A factory reset; in Flightdown, the GX10 added and the TX16S marked sold with its price.
 
 ## Sources
