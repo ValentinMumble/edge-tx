@@ -10,25 +10,6 @@ local function __TS__ObjectAssign(target, ...)
     return target
 end
 
-local function __TS__ArrayPushArray(self, items)
-    local len = #self
-    for i = 1, #items do
-        len = len + 1
-        self[len] = items[i]
-    end
-    return len
-end
-
-local function __TS__ArrayPush(self, ...)
-    local items = {...}
-    local len = #self
-    for i = 1, #items do
-        len = len + 1
-        self[len] = items[i]
-    end
-    return len
-end
-
 local function __TS__ArrayForEach(self, callbackFn, thisArg)
     for i = 1, #self do
         callbackFn(thisArg, self[i], i - 1, self)
@@ -61,7 +42,7 @@ local function __TS__SparseArraySpread(sparseArray)
 end
 -- End of Lua Library inline imports
 local ____exports = {}
-local output, button, pack, cells, fuelLeft, look, at, lineHeight, swing, armSwitch, label, dial, curveXs, curveAt, readCurves, objects, update, practiceRate, PACKS, TELE_LIGHT, LOW_FUEL, ALARM_EVERY, rgb, INK, MUTED, DIM, LABEL, DIGITS, GREEN, BLUE, AMBER, RED, UNLIT, EDGE, TOP, BOTTOM, clamp, GUARD_SWING, GUARD_TURN, GUARD_LONG, HINGE, LEVER_FLIP, LEVER_LONG, NUT, ease, toward, PLOT_X, PLOT_Y, plotAt
+local output, button, pack, cells, fuelLeft, look, at, lineHeight, swing, armSwitch, label, dial, curveXs, curveAt, readCurves, moved, objects, update, practiceRate, PACKS, TELE_LIGHT, LOW_FUEL, ALARM_EVERY, rgb, INK, MUTED, DIM, LABEL, DIGITS, GREEN, BLUE, AMBER, RED, UNLIT, EDGE, TOP, BOTTOM, clamp, GUARD_SWING, GUARD_TURN, GUARD_LONG, HINGE, LEVER_FLIP, LEVER_LONG, NUT, ease, toward, PLOT_X, PLOT_Y, plotAt, COMPACT, COMPACT_W, COMPACT_H, COMPACT_UNDER
 function output(index)
     local value = getOutputValue(index)
     local ____opt_0 = model.getOutput(index)
@@ -106,7 +87,7 @@ function look(widget)
     view.packName = plugged.name
     view.packMah = plugged.mah
     view.mahLeft = math.floor(plugged.mah * view.left / 100 + 0.5)
-    view.practice = getValue("sg") <= -1024
+    view.practice = getValue("sc") > -1024
     view.practiceRate = view.practice and practiceRate() or 0
     view.curve = getValue("sc") >= 1024 and "CPL" or (view.practice and "CPP" or "CP" .. tostring(view.idle))
     view.stick = getValue("thr")
@@ -796,39 +777,145 @@ function readCurves()
     end
     return curves
 end
+function moved(object, place, inside)
+    if inside == nil then
+        inside = false
+    end
+    local scale = place.scale
+    local function across(x)
+        return math.floor((inside and x * scale or place.toX + (x - place.fromX) * scale) + 0.5)
+    end
+    local function down(y)
+        return math.floor((inside and y * scale or place.toY + (y - place.fromY) * scale) + 0.5)
+    end
+    local function length(size)
+        return size <= 1 and size or math.max(
+            1,
+            math.floor(size * scale + 0.5)
+        )
+    end
+    local copy = __TS__ObjectAssign({}, object)
+    if object.x ~= nil then
+        copy.x = across(object.x)
+    end
+    if object.y ~= nil then
+        copy.y = down(object.y)
+    end
+    if object.w ~= nil then
+        copy.w = length(object.w)
+    end
+    if object.h ~= nil then
+        copy.h = length(object.h)
+    end
+    if object.thickness ~= nil then
+        copy.thickness = length(object.thickness)
+    end
+    if object.type == "label" and not inside and copy.x ~= nil and copy.w ~= nil then
+        if object.align == CENTER then
+            local over = math.max(-copy.x, copy.x + copy.w - COMPACT_W, 0)
+            copy.x = copy.x + over
+            copy.w = copy.w - 2 * over
+        elseif object.align == RIGHT and copy.x < 0 then
+            copy.w = copy.w + copy.x
+            copy.x = 0
+        end
+    end
+    local radius = object.radius
+    if type(radius) == "function" then
+        copy.radius = function() return length(radius()) end
+    elseif radius ~= nil then
+        copy.radius = length(radius)
+    end
+    local points = object.pts
+    local function movePoints(given)
+        local result = {}
+        for ____, ____value in ipairs(given) do
+            local x = ____value[1]
+            local y = ____value[2]
+            result[#result + 1] = {
+                across(x),
+                down(y)
+            }
+        end
+        return result
+    end
+    if type(points) == "function" then
+        copy.pts = function() return movePoints(points()) end
+    elseif points ~= nil then
+        copy.pts = movePoints(points)
+    end
+    local pos = object.pos
+    if pos then
+        copy.pos = function()
+            local x, y = pos(nil)
+            return across(x), down(y)
+        end
+    end
+    local size = object.size
+    if size then
+        copy.size = function()
+            local w, h = size(nil)
+            return length(w), length(h)
+        end
+    end
+    if object.children then
+        local children = {}
+        for ____, child in ipairs(object.children) do
+            children[#children + 1] = moved(child, place, true)
+        end
+        copy.children = children
+    end
+    return copy
+end
 function objects(widget)
     local view = widget.view
+    local compact = widget.zone.w < COMPACT_UNDER
     local list = {
         {
             type = "image",
             x = 0,
             y = 0,
-            w = 480,
-            h = 227,
-            file = "/WIDGETS/Cockpit/panel.png"
+            w = compact and COMPACT_W or 480,
+            h = compact and COMPACT_H or 227,
+            file = compact and "/WIDGETS/Cockpit/panel-gx10.png" or "/WIDGETS/Cockpit/panel.png"
         },
         {
             type = "image",
             x = 0,
             y = 0,
-            w = 480,
-            h = 227,
-            file = "/WIDGETS/Cockpit/panel-live.png",
+            w = compact and COMPACT_W or 480,
+            h = compact and COMPACT_H or 227,
+            file = compact and "/WIDGETS/Cockpit/panel-live-gx10.png" or "/WIDGETS/Cockpit/panel-live.png",
             visible = function() return view.live and not view.practice end
         },
         {
             type = "image",
             x = 0,
             y = 0,
-            w = 480,
-            h = 227,
-            file = "/WIDGETS/Cockpit/panel-practice.png",
+            w = compact and COMPACT_W or 480,
+            h = compact and COMPACT_H or 227,
+            file = compact and "/WIDGETS/Cockpit/panel-practice-gx10.png" or "/WIDGETS/Cockpit/panel-practice.png",
             visible = function() return view.practice end
         }
     }
-    __TS__ArrayPushArray(
-        list,
-        armSwitch(view)
+    local function put(part, ...)
+        local objects = {...}
+        if not compact then
+            for ____, object in ipairs(objects) do
+                list[#list + 1] = object
+            end
+            return
+        end
+        local place = COMPACT[part]
+        if place ~= nil then
+            for ____, object in ipairs(objects) do
+                list[#list + 1] = moved(object, place)
+            end
+        end
+    end
+    put(
+        "arm",
+        table.unpack(armSwitch(view))
     )
     __TS__ArrayForEach(
         view.lights,
@@ -845,8 +932,8 @@ function objects(widget)
                 function() return light.on and rgb(light.ink) or UNLIT end,
                 CENTER
             )
-            __TS__ArrayPush(
-                list,
+            put(
+                "light" .. tostring(index),
                 {
                     type = "rectangle",
                     x = x,
@@ -868,11 +955,14 @@ function objects(widget)
                 }
             )
             if index ~= TELE_LIGHT then
-                list[#list + 1] = word
+                put(
+                    "light" .. tostring(index),
+                    word
+                )
                 return
             end
-            __TS__ArrayPush(
-                list,
+            put(
+                "light" .. tostring(index),
                 __TS__ObjectAssign(
                     {},
                     word,
@@ -926,8 +1016,8 @@ function objects(widget)
         end
         return BOTTOM
     end
-    __TS__ArrayPush(
-        list,
+    put(
+        "levers",
         label(
             44,
             47,
@@ -960,8 +1050,8 @@ function objects(widget)
             local function current()
                 return view.idle == index + 1 and not view.motorOff
             end
-            __TS__ArrayPush(
-                list,
+            put(
+                "levers",
                 {
                     type = "hline",
                     x = 33,
@@ -999,67 +1089,70 @@ function objects(widget)
             )
         end
     )
-    list[#list + 1] = {
-        type = "box",
-        x = 21,
-        y = BOTTOM - 10,
-        w = 46,
-        h = 23,
-        pos = function() return 21, throttleY(view.throttle) - 10 end,
-        children = {
-            {
-                type = "rectangle",
-                x = 21,
-                y = 17,
-                w = 4,
-                h = 6,
-                filled = true,
-                color = rgb(5922660)
-            },
-            {
-                type = "rectangle",
-                x = 0,
-                y = 0,
-                w = 46,
-                h = 20,
-                filled = true,
-                color = rgb(131843)
-            },
-            {
-                type = "rectangle",
-                x = 2,
-                y = 2,
-                w = 42,
-                h = 16,
-                filled = true,
-                color = function() return view.motorOff and rgb(8094089) or rgb(14672871) end
-            },
-            {
-                type = "hline",
-                x = 2,
-                y = 2,
-                w = 42,
-                h = 1,
-                color = function() return view.motorOff and rgb(10133670) or rgb(16777215) end
-            },
-            {
-                type = "hline",
-                x = 2,
-                y = 17,
-                w = 42,
-                h = 1,
-                color = rgb(4869973)
-            },
-            label(
-                23,
-                10,
-                function() return ("S1 " .. (view.s1 > 0 and "+" or "")) .. tostring(view.s1) end,
-                TINSIZE,
-                rgb(1316377),
-                CENTER
-            )
+    put(
+        "levers",
+        {
+            type = "box",
+            x = 21,
+            y = BOTTOM - 10,
+            w = 46,
+            h = 23,
+            pos = function() return 21, throttleY(view.throttle) - 10 end,
+            children = {
+                {
+                    type = "rectangle",
+                    x = 21,
+                    y = 17,
+                    w = 4,
+                    h = 6,
+                    filled = true,
+                    color = rgb(5922660)
+                },
+                {
+                    type = "rectangle",
+                    x = 0,
+                    y = 0,
+                    w = 46,
+                    h = 20,
+                    filled = true,
+                    color = rgb(131843)
+                },
+                {
+                    type = "rectangle",
+                    x = 2,
+                    y = 2,
+                    w = 42,
+                    h = 16,
+                    filled = true,
+                    color = function() return view.motorOff and rgb(8094089) or rgb(14672871) end
+                },
+                {
+                    type = "hline",
+                    x = 2,
+                    y = 2,
+                    w = 42,
+                    h = 1,
+                    color = function() return view.motorOff and rgb(10133670) or rgb(16777215) end
+                },
+                {
+                    type = "hline",
+                    x = 2,
+                    y = 17,
+                    w = 42,
+                    h = 1,
+                    color = rgb(4869973)
+                },
+                label(
+                    23,
+                    10,
+                    function() return ("S1 " .. (view.s1 > 0 and "+" or "")) .. tostring(view.s1) end,
+                    TINSIZE,
+                    rgb(1316377),
+                    CENTER
+                )
+            }
         }
-    }
+    )
     local stripes = {}
     do
         local stripe = 0
@@ -1092,22 +1185,28 @@ function objects(widget)
             color = rgb(AMBER)
         }
     )
-    list[#list + 1] = {
-        type = "box",
-        x = 34,
-        y = ____temp_5,
-        w = 20,
-        h = 7,
-        visible = ____temp_6,
-        children = {__TS__SparseArraySpread(____array_4)}
-    }
-    list[#list + 1] = label(
-        44,
-        BOTTOM + 14,
-        function() return view.motorOff and "CUT" or tostring(math.floor(view.throttle + 0.5)) .. "%" end,
-        SMLSIZE,
-        function() return view.motorOff and rgb(RED) or DIGITS end,
-        CENTER
+    put(
+        "levers",
+        {
+            type = "box",
+            x = 34,
+            y = ____temp_5,
+            w = 20,
+            h = 7,
+            visible = ____temp_6,
+            children = {__TS__SparseArraySpread(____array_4)}
+        }
+    )
+    put(
+        "levers",
+        label(
+            44,
+            BOTTOM + 14,
+            function() return view.motorOff and "CUT" or tostring(math.floor(view.throttle + 0.5)) .. "%" end,
+            SMLSIZE,
+            function() return view.motorOff and rgb(RED) or DIGITS end,
+            CENTER
+        )
     )
     local range = widget.options.PitchRange or 12
     local function pitchY(value)
@@ -1118,13 +1217,16 @@ function objects(widget)
         while step <= 4 do
             local mark = -range + step * range / 2
             local text = mark == 0 and "0" or (mark > 0 and "+" or "") .. tostring(math.floor(mark + 0.5))
-            list[#list + 1] = label(
-                90,
-                pitchY(mark),
-                text,
-                TINSIZE,
-                mark == 0 and LABEL or MUTED,
-                RIGHT
+            put(
+                "levers",
+                label(
+                    90,
+                    pitchY(mark),
+                    text,
+                    TINSIZE,
+                    mark == 0 and LABEL or MUTED,
+                    RIGHT
+                )
             )
             step = step + 1
         end
@@ -1132,77 +1234,83 @@ function objects(widget)
     local function grip()
         return view.rescue and rgb(RED) or rgb(12568011)
     end
-    list[#list + 1] = {
-        type = "box",
-        x = 82,
-        y = pitchY(0) - 9,
-        w = 53,
-        h = 18,
-        pos = function() return 82, pitchY(view.degrees) - 9 end,
-        children = {
-            {
-                type = "rectangle",
-                x = 5,
-                y = 0,
-                w = 42,
-                h = 18,
-                filled = true,
-                color = rgb(131843)
-            },
-            {
-                type = "rectangle",
-                x = 7,
-                y = 2,
-                w = 38,
-                h = 14,
-                filled = true,
-                color = grip
-            },
-            {
-                type = "circle",
-                x = 7,
-                y = 9,
-                radius = 7,
-                filled = true,
-                color = grip
-            },
-            {
-                type = "circle",
-                x = 45,
-                y = 9,
-                radius = 7,
-                filled = true,
-                color = grip
-            },
-            {
-                type = "hline",
-                x = 9,
-                y = 2,
-                w = 35,
-                h = 1,
-                color = function() return view.rescue and rgb(16756912) or rgb(15856629) end
-            },
-            {
-                type = "circle",
-                x = 38,
-                y = 8,
-                radius = 3,
-                filled = true,
-                color = rgb(2764080)
+    put(
+        "levers",
+        {
+            type = "box",
+            x = 82,
+            y = pitchY(0) - 9,
+            w = 53,
+            h = 18,
+            pos = function() return 82, pitchY(view.degrees) - 9 end,
+            children = {
+                {
+                    type = "rectangle",
+                    x = 5,
+                    y = 0,
+                    w = 42,
+                    h = 18,
+                    filled = true,
+                    color = rgb(131843)
+                },
+                {
+                    type = "rectangle",
+                    x = 7,
+                    y = 2,
+                    w = 38,
+                    h = 14,
+                    filled = true,
+                    color = grip
+                },
+                {
+                    type = "circle",
+                    x = 7,
+                    y = 9,
+                    radius = 7,
+                    filled = true,
+                    color = grip
+                },
+                {
+                    type = "circle",
+                    x = 45,
+                    y = 9,
+                    radius = 7,
+                    filled = true,
+                    color = grip
+                },
+                {
+                    type = "hline",
+                    x = 9,
+                    y = 2,
+                    w = 35,
+                    h = 1,
+                    color = function() return view.rescue and rgb(16756912) or rgb(15856629) end
+                },
+                {
+                    type = "circle",
+                    x = 38,
+                    y = 8,
+                    radius = 3,
+                    filled = true,
+                    color = rgb(2764080)
+                }
             }
         }
-    }
-    list[#list + 1] = label(
-        108,
-        BOTTOM + 14,
-        function() return ((view.degrees >= 0 and "+" or "") .. tostring(math.floor(view.degrees + 0.5))) .. "°" end,
-        SMLSIZE,
-        function() return view.rescue and rgb(RED) or DIGITS end,
-        CENTER
     )
-    __TS__ArrayPushArray(
-        list,
-        dial({
+    put(
+        "levers",
+        label(
+            108,
+            BOTTOM + 14,
+            function() return ((view.degrees >= 0 and "+" or "") .. tostring(math.floor(view.degrees + 0.5))) .. "°" end,
+            SMLSIZE,
+            function() return view.rescue and rgb(RED) or DIGITS end,
+            CENTER
+        )
+    )
+    put(
+        "gauge",
+        table.unpack(dial({
             centerX = 226,
             centerY = 117,
             radius = 72,
@@ -1211,13 +1319,13 @@ function objects(widget)
             high = 100,
             value = function() return view.left end,
             labels = {{0, "E"}, {50, "1/2"}, {100, "F"}}
-        })
+        }))
     )
     local function powered()
         return view.powered
     end
-    __TS__ArrayPush(
-        list,
+    put(
+        "gauge",
         __TS__ObjectAssign(
             {},
             label(
@@ -1255,8 +1363,8 @@ function objects(widget)
             {visible = function() return not view.powered end}
         )
     )
-    __TS__ArrayPush(
-        list,
+    put(
+        "gauge",
         __TS__ObjectAssign(
             {},
             label(
@@ -1284,17 +1392,17 @@ function objects(widget)
     )
     local info = model.getInfo()
     if info.bitmap and info.bitmap ~= "" then
-        list[#list + 1] = {
+        put("platePicture", {
             type = "image",
             x = 324,
             y = 33,
             w = 66,
             h = 44,
             file = "/IMAGES/" .. info.bitmap
-        }
+        })
     end
-    __TS__ArrayPush(
-        list,
+    put(
+        "plateText",
         label(
             398,
             40,
@@ -1351,8 +1459,8 @@ function objects(widget)
         end
         return points
     end
-    __TS__ArrayPush(
-        list,
+    put(
+        "plot",
         label(
             326,
             99,
@@ -1368,27 +1476,33 @@ function objects(widget)
             BLUE
         )
     )
-    list[#list + 1] = label(
-        402,
-        99,
-        function() return view.curve end,
-        TINSIZE,
-        DIGITS,
-        RIGHT
+    put(
+        "plot",
+        label(
+            402,
+            99,
+            function() return view.curve end,
+            TINSIZE,
+            DIGITS,
+            RIGHT
+        )
     )
     __TS__ArrayForEach(
         {1, 2, 3},
         function(____, idle)
-            list[#list + 1] = {
-                type = "line",
-                thickness = 1,
-                color = DIM,
-                pts = function() return throttleLine(idle, 0) end
-            }
+            put(
+                "plot",
+                {
+                    type = "line",
+                    thickness = 1,
+                    color = DIM,
+                    pts = function() return throttleLine(idle, 0) end
+                }
+            )
         end
     )
-    __TS__ArrayPush(
-        list,
+    put(
+        "plot",
         {
             type = "line",
             thickness = 2,
@@ -1412,8 +1526,8 @@ function objects(widget)
             end
         }
     )
-    __TS__ArrayPush(
-        list,
+    put(
+        "plot",
         {
             type = "line",
             thickness = 2,
@@ -1473,16 +1587,19 @@ function objects(widget)
             CENTER
         )
     )
-    local ____array_7 = __TS__SparseArrayNew(table.unpack(dial({
-        centerX = 442,
-        centerY = 121,
-        radius = 28,
-        title = "CELL",
-        low = 3.2,
-        high = 4.2,
-        value = function() return view.cell end,
-        labels = {}
-    })))
+    local ____array_7 = __TS__SparseArrayNew(
+        "cell",
+        table.unpack(dial({
+            centerX = 442,
+            centerY = 121,
+            radius = 28,
+            title = "CELL",
+            low = 3.2,
+            high = 4.2,
+            value = function() return view.cell end,
+            labels = {}
+        }))
+    )
     __TS__SparseArrayPush(
         ____array_7,
         label(
@@ -1494,18 +1611,15 @@ function objects(widget)
             CENTER
         )
     )
-    __TS__ArrayPush(
-        list,
-        __TS__SparseArraySpread(____array_7)
-    )
+    put(__TS__SparseArraySpread(____array_7))
     local function percent(value)
         return (value >= 0 and "+" or "") .. tostring(math.floor(value / 1024 * 100 + 0.5))
     end
     local function across(value)
         return math.floor(clamp(value, -1024, 1024) / 1024 * 18)
     end
-    __TS__ArrayPush(
-        list,
+    put(
+        "cyclic",
         {
             type = "circle",
             x = 442,
@@ -1555,8 +1669,8 @@ function objects(widget)
         type = "rectangle",
         x = 0,
         y = 0,
-        w = 480,
-        h = 227,
+        w = compact and COMPACT_W or 480,
+        h = compact and COMPACT_H or 227,
         thickness = 3,
         color = BLUE,
         visible = function() return view.practice end
@@ -1827,6 +1941,101 @@ plotAt = function(across, up) return {
     PLOT_X + math.floor(clamp(across, -100, 100) / 100 * PLOT_W + 0.5),
     PLOT_Y - math.floor(clamp(up, -100, 100) / 100 * PLOT_H + 0.5)
 } end
+COMPACT = {
+    arm = {
+        fromX = 16,
+        fromY = 5,
+        w = 146,
+        h = 31,
+        toX = 4,
+        toY = 6,
+        scale = 1
+    },
+    light2 = {
+        fromX = 166,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 164,
+        toY = 3,
+        scale = 1
+    },
+    light3 = {
+        fromX = 241,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 239,
+        toY = 3,
+        scale = 1
+    },
+    light4 = {
+        fromX = 316,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 164,
+        toY = 22,
+        scale = 1
+    },
+    light5 = {
+        fromX = 391,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 239,
+        toY = 22,
+        scale = 1
+    },
+    levers = {
+        fromX = 12,
+        fromY = 40,
+        w = 128,
+        h = 181,
+        toX = 3,
+        toY = 58,
+        scale = 0.7
+    },
+    gauge = {
+        fromX = 146,
+        fromY = 40,
+        w = 160,
+        h = 177,
+        toX = 94,
+        toY = 46,
+        scale = 0.875
+    },
+    platePicture = {
+        fromX = 324,
+        fromY = 33,
+        w = 66,
+        h = 44,
+        toX = 251,
+        toY = 48,
+        scale = 0.8
+    },
+    plateText = {
+        fromX = 396,
+        fromY = 30,
+        w = 74,
+        h = 50,
+        toX = 245,
+        toY = 78,
+        scale = 1
+    },
+    cyclic = {
+        fromX = 414,
+        fromY = 153,
+        w = 52,
+        h = 67,
+        toX = 256,
+        toY = 134,
+        scale = 1
+    }
+}
+COMPACT_W = 320
+COMPACT_H = 204
+COMPACT_UNDER = 400
 local function create(zone, options)
     local lights = {}
     do

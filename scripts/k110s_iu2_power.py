@@ -14,6 +14,8 @@ OLD = [70, 60, 60, 60, 70]
 NEW = [60, 50, 50, 50, 60]
 # What k110s_iu2_lower.py makes of it after: 70 %.
 LATER = [50, 40, 40, 40, 50]
+# k110s_iu2_softer.py lowers it again after.
+SOFTER = [40, 30, 30, 30, 40]
 
 model = Path(sys.argv[1])
 raw = model.read_bytes().decode('utf-8')
@@ -52,7 +54,7 @@ entries = re.findall(r'^   (\d+): *\n      val: (-?\d+) *\n', block, re.M)
 assert len(entries) == block.count('val:'), 'a point the script cannot read'
 points = {int(index): int(value) for index, value in entries}
 now = [points.get(first + step, 0) for step in range(5)]
-if now == NEW or now == LATER:
+if now in (NEW, LATER, SOFTER):
     print(f'{model}: IU2 is already 75 %')
     sys.exit(0)
 assert now == OLD, f'IU2 is {now}, not the {OLD} this script expects'

@@ -69,7 +69,7 @@ type View = {
   packName: string;
   packMah: number;
   lights: Light[];
-  /** Practice rates on (SG up, practice_rates.py): calmer cyclic and rudder, the gentler pitch curve CPP. */
+  /** Practice rates on (SC middle or down, practice_on_sc.py): calmer cyclic and rudder, the gentler pitch curve CPP. */
   practice: boolean;
   /** The practice rates' share of the cyclic, %, while they are on (0 when the model does not say). */
   practiceRate: number;
@@ -336,8 +336,8 @@ function look(widget: Widget): void {
   view.packMah = plugged.mah;
   view.mahLeft = math.floor((plugged.mah * view.left) / 100 + 0.5);
   // The pitch curve flown, as the model's pitch lines pick it: the self-level one while LEVEL is lit (SC), else the
-  // practice one while SG is up, else the idle up's (the Coll lines).
-  view.practice = getValue('sg') <= -1024;
+  // practice one while SC is off up, else the idle up's (the Coll lines).
+  view.practice = getValue('sc') > -1024;
   view.practiceRate = view.practice ? practiceRate() : 0;
   view.curve = getValue('sc') >= 1024 ? 'CPL' : view.practice ? 'CPP' : `CP${view.idle}`;
   view.stick = getValue('thr');
@@ -737,38 +737,140 @@ function readCurves(): Record<string, Curve> {
   return curves;
 }
 
+/**
+ * The GX10's compact panel: 320 × 204 under its top bar, where the TX16S has 480 × 227 (the zone tells which). The same
+ * parts as on the TX16S's, each moved and scaled from its place there (its box: from x, y, w, h; to x, y; scale), the
+ * curve plot and the cell gauge (the K110S's idle up tiles) left out: the arming box and the four lights at their size
+ * across the top, then the levers (small), the big gauge, and the data plate (picture, then name and cells) over the
+ * cyclic. The panel's own picture (scripts/cockpit-panel.mjs) pastes its parts at these same places: change them
+ * together.
+ */
+type Place = {fromX: number; fromY: number; w: number; h: number; toX: number; toY: number; scale: number};
+const COMPACT: Record<string, Place> = {
+  arm: {fromX: 16, fromY: 5, w: 146, h: 31, toX: 4, toY: 6, scale: 1},
+  light2: {fromX: 166, fromY: 5, w: 71, h: 17, toX: 164, toY: 3, scale: 1},
+  light3: {fromX: 241, fromY: 5, w: 71, h: 17, toX: 239, toY: 3, scale: 1},
+  light4: {fromX: 316, fromY: 5, w: 71, h: 17, toX: 164, toY: 22, scale: 1},
+  light5: {fromX: 391, fromY: 5, w: 71, h: 17, toX: 239, toY: 22, scale: 1},
+  levers: {fromX: 12, fromY: 40, w: 128, h: 181, toX: 3, toY: 58, scale: 0.7},
+  gauge: {fromX: 146, fromY: 40, w: 160, h: 177, toX: 94, toY: 46, scale: 0.875},
+  platePicture: {fromX: 324, fromY: 33, w: 66, h: 44, toX: 251, toY: 48, scale: 0.8},
+  plateText: {fromX: 396, fromY: 30, w: 74, h: 50, toX: 245, toY: 78, scale: 1},
+  cyclic: {fromX: 414, fromY: 153, w: 52, h: 67, toX: 256, toY: 134, scale: 1},
+};
+/** The compact panel's size, and the zone width under which a widget draws it. */
+const COMPACT_W = 320;
+const COMPACT_H = 204;
+const COMPACT_UNDER = 400;
+
+/**
+ * An object moved to its part's place on the compact panel: its position, size, radius, line width and points, now or
+ * as its functions give them; a box's children (placed inside it) only scaled.
+ */
+function moved(object: LvglObject, place: Place, inside = false): LvglObject {
+  const scale = place.scale;
+  const across = (x: number) => math.floor((inside ? x * scale : place.toX + (x - place.fromX) * scale) + 0.5);
+  const down = (y: number) => math.floor((inside ? y * scale : place.toY + (y - place.fromY) * scale) + 0.5);
+  const length = (size: number) => (size <= 1 ? size : math.max(1, math.floor(size * scale + 0.5)));
+  const copy: LvglObject = {...object};
+  if (object.x !== undefined) copy.x = across(object.x);
+  if (object.y !== undefined) copy.y = down(object.y);
+  if (object.w !== undefined) copy.w = length(object.w);
+  if (object.h !== undefined) copy.h = length(object.h);
+  if (object.thickness !== undefined) copy.thickness = length(object.thickness);
+  // A label's box is wider than its text (label()): kept on the screen, its text where it was.
+  if (object.type === 'label' && !inside && copy.x !== undefined && copy.w !== undefined) {
+    if (object.align === CENTER) {
+      const over = math.max(-copy.x, copy.x + copy.w - COMPACT_W, 0);
+      copy.x = copy.x + over;
+      copy.w = copy.w - 2 * over;
+    } else if (object.align === RIGHT && copy.x < 0) {
+      copy.w = copy.w + copy.x;
+      copy.x = 0;
+    }
+  }
+  const radius = object.radius;
+  if (typeof radius === 'function') copy.radius = () => length(radius());
+  else if (radius !== undefined) copy.radius = length(radius);
+  const points = object.pts;
+  const movePoints = (given: [number, number][]) => {
+    const result: [number, number][] = [];
+    for (const [x, y] of given) result.push([across(x), down(y)]);
+    return result;
+  };
+  if (typeof points === 'function') copy.pts = () => movePoints(points());
+  else if (points !== undefined) copy.pts = movePoints(points);
+  const pos = object.pos;
+  if (pos) {
+    copy.pos = () => {
+      const [x, y] = pos();
+      return $multi(across(x), down(y));
+    };
+  }
+  const size = object.size;
+  if (size) {
+    copy.size = () => {
+      const [w, h] = size();
+      return $multi(length(w), length(h));
+    };
+  }
+  if (object.children) {
+    const children: LvglObject[] = [];
+    for (const child of object.children) children.push(moved(child, place, true));
+    copy.children = children;
+  }
+  return copy;
+}
+
 /** Every object of the screen, in drawing order, for the options as they are. */
 function objects(widget: Widget): LvglObject[] {
   const view = widget.view;
+  const compact = widget.zone.w < COMPACT_UNDER;
   const list: LvglObject[] = [
     // The panel's fixed parts, grey, or dark red while live (armed, throttle on: the motor can spin), on full rates.
-    {type: 'image', x: 0, y: 0, w: 480, h: 227, file: '/WIDGETS/Cockpit/panel.png'},
     {
       type: 'image',
       x: 0,
       y: 0,
-      w: 480,
-      h: 227,
-      file: '/WIDGETS/Cockpit/panel-live.png',
+      w: compact ? COMPACT_W : 480,
+      h: compact ? COMPACT_H : 227,
+      file: compact ? '/WIDGETS/Cockpit/panel-gx10.png' : '/WIDGETS/Cockpit/panel.png',
+    },
+    {
+      type: 'image',
+      x: 0,
+      y: 0,
+      w: compact ? COMPACT_W : 480,
+      h: compact ? COMPACT_H : 227,
+      file: compact ? '/WIDGETS/Cockpit/panel-live-gx10.png' : '/WIDGETS/Cockpit/panel-live.png',
       visible: () => view.live && !view.practice,
     },
-    // Dark blue on practice rates (SG up), live or not: the whole screen says which rates fly.
+    // Dark blue on practice rates (SC middle or down), live or not: the whole screen says which rates fly.
     {
       type: 'image',
       x: 0,
       y: 0,
-      w: 480,
-      h: 227,
-      file: '/WIDGETS/Cockpit/panel-practice.png',
+      w: compact ? COMPACT_W : 480,
+      h: compact ? COMPACT_H : 227,
+      file: compact ? '/WIDGETS/Cockpit/panel-practice-gx10.png' : '/WIDGETS/Cockpit/panel-practice.png',
       visible: () => view.practice,
     },
   ];
+  // Each part's objects, moved to its place on the GX10's compact panel; a part it leaves out, left out.
+  const put = (part: string, ...objects: LvglObject[]) => {
+    if (!compact) {
+      for (const object of objects) list.push(object);
+      return;
+    }
+    const place = COMPACT[part];
+    if (place !== undefined) for (const object of objects) list.push(moved(object, place));
+  };
 
   // The warning lights: their boxes are in the panel picture, dark; a lit light fills its own.
   // TELE's box holds a green dot while telemetry comes in (its light dark then): the word and the dot centred
   // together, the word alone centred once it lights.
   // Arming and the throttle: one guarded switch across the first two lights' boxes.
-  list.push(...armSwitch(view));
+  put('arm', ...armSwitch(view));
   view.lights.forEach((light, index) => {
     if (index < 2) return;
     const x = 16 + index * 75;
@@ -780,15 +882,17 @@ function objects(widget: Widget): LvglObject[] {
       () => (light.on ? rgb(light.ink) : UNLIT),
       CENTER,
     );
-    list.push(
+    put(
+      `light${index}`,
       {type: 'rectangle', x, y: 5, w: 71, h: 17, filled: true, color: () => rgb(light.color), visible: () => light.on},
       {type: 'rectangle', x, y: 5, w: 71, h: 17, color: EDGE, visible: () => light.on},
     );
     if (index !== TELE_LIGHT) {
-      list.push(word);
+      put(`light${index}`, word);
       return;
     }
-    list.push(
+    put(
+      `light${index}`,
       {...word, visible: () => light.on},
       {...label(x + 30, 13, () => light.word, SMLSIZE, UNLIT, CENTER), visible: () => !light.on},
       {type: 'circle', x: x + 55, y: 12, radius: 2, filled: true, color: rgb(0x4fd18b), visible: () => !light.on},
@@ -810,7 +914,8 @@ function objects(widget: Widget): LvglObject[] {
     }
     return BOTTOM;
   };
-  list.push(
+  put(
+    'levers',
     label(44, 47, 'THROTTLE', TINSIZE, LABEL, CENTER),
     label(108, 47, 'PITCH', TINSIZE, LABEL, CENTER),
     label(26, stopY(0) - 5, 'CUT', TINSIZE, rgb(RED), RIGHT),
@@ -819,7 +924,8 @@ function objects(widget: Widget): LvglObject[] {
     const y = stopY(index + 1);
     const current = () => view.idle === index + 1 && !view.motorOff;
     // The gate's notch is in the panel picture, its edges lit green at the idle up flown; its placard: IU 2 / 58.
-    list.push(
+    put(
+      'levers',
       {type: 'hline', x: 33, y: y - 3, w: 7, h: 1, color: GREEN, visible: current},
       {type: 'hline', x: 33, y: y + 3, w: 7, h: 1, color: GREEN, visible: current},
       label(30, y - 5, `IU${index + 1}`, TINSIZE, () => (current() ? GREEN : MUTED), RIGHT),
@@ -829,7 +935,7 @@ function objects(widget: Widget): LvglObject[] {
   // The throttle's T-handle across its gate: a stem out of the slot, a knob lit along its top edge and shaded along its
   // foot, grey when the motor cannot run, and on it what S1 adds to the head speed ("S1 0" at the middle, where it
   // should be when the flight starts).
-  list.push({
+  put('levers', {
     type: 'box',
     x: 21,
     y: BOTTOM - 10,
@@ -866,7 +972,7 @@ function objects(widget: Widget): LvglObject[] {
       color: rgb(stripe % 2 === 0 ? AMBER : 0x141414),
     });
   }
-  list.push({
+  put('levers', {
     type: 'box',
     x: 34,
     y: stopY(0) - 23,
@@ -875,7 +981,8 @@ function objects(widget: Widget): LvglObject[] {
     visible: () => view.hold,
     children: [...stripes, {type: 'rectangle', x: 0, y: 0, w: 20, h: 7, color: rgb(AMBER)}],
   });
-  list.push(
+  put(
+    'levers',
     label(
       44,
       BOTTOM + 14,
@@ -894,10 +1001,10 @@ function objects(widget: Widget): LvglObject[] {
   for (let step = 0; step <= 4; step++) {
     const mark = -range + (step * range) / 2;
     const text = mark === 0 ? '0' : `${mark > 0 ? '+' : ''}${math.floor(mark + 0.5)}`;
-    list.push(label(90, pitchY(mark), text, TINSIZE, mark === 0 ? LABEL : MUTED, RIGHT));
+    put('levers', label(90, pitchY(mark), text, TINSIZE, mark === 0 ? LABEL : MUTED, RIGHT));
   }
   const grip = () => (view.rescue ? rgb(RED) : rgb(0xbfc5cb));
-  list.push({
+  put('levers', {
     type: 'box',
     x: 82,
     y: pitchY(0) - 9,
@@ -913,7 +1020,8 @@ function objects(widget: Widget): LvglObject[] {
       {type: 'circle', x: 38, y: 8, radius: 3, filled: true, color: rgb(0x2a2d30)},
     ],
   });
-  list.push(
+  put(
+    'levers',
     label(
       108,
       BOTTOM + 14,
@@ -925,7 +1033,8 @@ function objects(widget: Widget): LvglObject[] {
   );
 
   // The battery as a fuel gauge: the pack left, E to F, the % in its window and the mAh left under it.
-  list.push(
+  put(
+    'gauge',
     ...dial({
       centerX: 226,
       centerY: 117,
@@ -942,13 +1051,15 @@ function objects(widget: Widget): LvglObject[] {
     }),
   );
   const powered = () => view.powered;
-  list.push(
+  put(
+    'gauge',
     {...label(226, 147, () => `${math.floor(view.left + 0.5)}%`, 0, DIGITS, CENTER), visible: powered},
     {...label(226, 162, () => `${view.mahLeft} mAh`, SMLSIZE, DIGITS, CENTER), visible: powered},
     {...label(226, 154, '--', 0, DIGITS, CENTER), visible: () => !view.powered},
   );
   // Under it, the pack the buttons pick; with no voltage in, a warning above it.
-  list.push(
+  put(
+    'gauge',
     {...label(226, 201, 'No battery detected', SMLSIZE, rgb(AMBER), CENTER), visible: () => !view.powered},
     {
       ...label(
@@ -966,9 +1077,10 @@ function objects(widget: Widget): LvglObject[] {
   // The data plate (the plate, its frame and screws, the picture's box are in the panel picture).
   const info = model.getInfo();
   if (info.bitmap && info.bitmap !== '') {
-    list.push({type: 'image', x: 324, y: 33, w: 66, h: 44, file: `/IMAGES/${info.bitmap}`});
+    put('platePicture', {type: 'image', x: 324, y: 33, w: 66, h: 44, file: `/IMAGES/${info.bitmap}`});
   }
-  list.push(
+  put(
+    'plateText',
     label(398, 40, 'MODEL', TINSIZE, MUTED),
     // EdgeTX's bold font: on a colour radio BOLD is a size of its own, added to another it makes it bigger.
     label(398, 56, info.name ?? '', BOLD, rgb(0xf1f3f5)),
@@ -994,13 +1106,17 @@ function objects(widget: Widget): LvglObject[] {
     for (let index = 0; index < xs.length; index++) points.push(plotAt(xs[index], curve.y[index] + extra));
     return points;
   };
-  list.push(label(326, 99, 'THR', TINSIZE, GREEN), label(347, 99, 'PITCH', TINSIZE, BLUE));
-  list.push(label(402, 99, () => view.curve, TINSIZE, DIGITS, RIGHT));
+  put('plot', label(326, 99, 'THR', TINSIZE, GREEN), label(347, 99, 'PITCH', TINSIZE, BLUE));
+  put(
+    'plot',
+    label(402, 99, () => view.curve, TINSIZE, DIGITS, RIGHT),
+  );
   // forEach, not a for loop: in the Lua it becomes, a for loop's functions all share one `idle`, 4 once it is over.
   [1, 2, 3].forEach(idle => {
-    list.push({type: 'line', thickness: 1, color: DIM, pts: () => throttleLine(idle, 0)});
+    put('plot', {type: 'line', thickness: 1, color: DIM, pts: () => throttleLine(idle, 0)});
   });
-  list.push(
+  put(
+    'plot',
     {type: 'line', thickness: 2, rounded: true, color: GREEN, pts: () => throttleLine(view.idle, view.s1)},
     {
       type: 'circle',
@@ -1015,7 +1131,8 @@ function objects(widget: Widget): LvglObject[] {
       },
     },
   );
-  list.push(
+  put(
+    'plot',
     // No `visible` function on a line: EdgeTX 2.12.5 crashes when a line is hidden before it has its points (the
     // K110Cockpit froze the radio that way). With no curve, the line lies flat.
     {
@@ -1060,7 +1177,8 @@ function objects(widget: Widget): LvglObject[] {
   );
 
   // Volts a cell, over the cyclic's box.
-  list.push(
+  put(
+    'cell',
     ...dial({
       centerX: 442,
       centerY: 121,
@@ -1081,7 +1199,8 @@ function objects(widget: Widget): LvglObject[] {
   const percent = (value: number) => `${value >= 0 ? '+' : ''}${math.floor((value / 1024) * 100 + 0.5)}`;
   // A stick's travel from the middle, px: the box is 42 px square, its centre at (442, 175).
   const across = (value: number) => math.floor((clamp(value, -1024, 1024) / 1024) * 18);
-  list.push(
+  put(
+    'cyclic',
     {
       type: 'circle',
       x: 442,
@@ -1120,8 +1239,17 @@ function objects(widget: Widget): LvglObject[] {
       RIGHT,
     ),
   );
-  // Practice rates on (SG up): a blue frame round the whole screen.
-  list.push({type: 'rectangle', x: 0, y: 0, w: 480, h: 227, thickness: 3, color: BLUE, visible: () => view.practice});
+  // Practice rates on (SC middle or down): a blue frame round the whole screen.
+  list.push({
+    type: 'rectangle',
+    x: 0,
+    y: 0,
+    w: compact ? COMPACT_W : 480,
+    h: compact ? COMPACT_H : 227,
+    thickness: 3,
+    color: BLUE,
+    visible: () => view.practice,
+  });
   return list;
 }
 

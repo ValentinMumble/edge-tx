@@ -101,11 +101,15 @@ const tickY = index => Math.floor(BOTTOM - (index / 8) * (BOTTOM - TOP));
 
 /** A picture being drawn: red, green and blue per pixel, painted over in order. */
 class Panel {
-  pixels = new Float64Array(WIDTH * HEIGHT * 3);
+  constructor(width = WIDTH, height = HEIGHT) {
+    this.width = width;
+    this.height = height;
+    this.pixels = new Float64Array(width * height * 3);
+  }
 
   paint(x, y, color, cover = 1) {
-    if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT || cover <= 0) return;
-    const at = (y * WIDTH + x) * 3;
+    if (x < 0 || y < 0 || x >= this.width || y >= this.height || cover <= 0) return;
+    const at = (y * this.width + x) * 3;
     [color >> 16, (color >> 8) & 0xff, color & 0xff].forEach((channel, index) => {
       this.pixels[at + index] = this.pixels[at + index] * (1 - cover) + channel * cover;
     });
@@ -190,11 +194,11 @@ class Panel {
 
   /** As the radio shows it: each pixel at 5, 6 and 5 bits, red, green and blue. */
   rgb565() {
-    const rows = Buffer.alloc(HEIGHT * (1 + WIDTH * 3));
-    for (let row = 0; row < HEIGHT; row += 1) {
-      const start = row * (1 + WIDTH * 3);
-      for (let column = 0; column < WIDTH; column += 1) {
-        const at = (row * WIDTH + column) * 3;
+    const rows = Buffer.alloc(this.height * (1 + this.width * 3));
+    for (let row = 0; row < this.height; row += 1) {
+      const start = row * (1 + this.width * 3);
+      for (let column = 0; column < this.width; column += 1) {
+        const at = (row * this.width + column) * 3;
         const [red, green, blue] = [0, 1, 2].map(index =>
           Math.max(0, Math.min(255, Math.round(this.pixels[at + index]))),
         );
@@ -205,7 +209,35 @@ class Panel {
         );
       }
     }
-    return rows;
+    return {rows, width: this.width, height: this.height};
+  }
+
+  /**
+   * A part of `source` pasted here, scaled: each pixel the average of the source pixels it covers (by the share of each
+   * it covers), so thin lines thin out evenly instead of dropping.
+   */
+  paste(source, {fromX, fromY, w, h, toX, toY, scale}) {
+    const width = Math.round(w * scale);
+    const height = Math.round(h * scale);
+    for (let row = 0; row < height; row += 1) {
+      for (let column = 0; column < width; column += 1) {
+        const [left, right] = [fromX + column / scale, fromX + (column + 1) / scale];
+        const [top, bottom] = [fromY + row / scale, fromY + (row + 1) / scale];
+        const sum = [0, 0, 0];
+        let area = 0;
+        for (let y = Math.floor(top); y < Math.ceil(bottom); y += 1) {
+          const tall = Math.min(bottom, y + 1) - Math.max(top, y);
+          for (let x = Math.floor(left); x < Math.ceil(right); x += 1) {
+            const share = tall * (Math.min(right, x + 1) - Math.max(left, x));
+            const at = (y * source.width + x) * 3;
+            for (let channel = 0; channel < 3; channel += 1) sum[channel] += source.pixels[at + channel] * share;
+            area += share;
+          }
+        }
+        const at = ((toY + row) * this.width + toX + column) * 3;
+        for (let channel = 0; channel < 3; channel += 1) this.pixels[at + channel] = sum[channel] / area;
+      }
+    }
   }
 }
 
@@ -353,6 +385,38 @@ function draw(inside, {gauges, tiles}) {
   return panel;
 }
 
+/**
+ * The GX10's compact panel (320 × 204 under its top bar): the TX16S panel's parts pasted at their places there, scaled,
+ * the curve plot and the cell gauge (the K110S's idle up tiles) left out, the data plate drawn again small. The same
+ * places as COMPACT in src/cockpit.ts and src/k110s-cockpit.ts, whose objects move with them: change them together.
+ */
+const COMPACT_W = 320;
+const COMPACT_H = 204;
+const COMPACT = [
+  {fromX: 16, fromY: 5, w: 146, h: 31, toX: 4, toY: 6, scale: 1},
+  {fromX: 166, fromY: 5, w: 71, h: 17, toX: 164, toY: 3, scale: 1},
+  {fromX: 241, fromY: 5, w: 71, h: 17, toX: 239, toY: 3, scale: 1},
+  {fromX: 316, fromY: 5, w: 71, h: 17, toX: 164, toY: 22, scale: 1},
+  {fromX: 391, fromY: 5, w: 71, h: 17, toX: 239, toY: 22, scale: 1},
+  {fromX: 12, fromY: 40, w: 128, h: 181, toX: 3, toY: 58, scale: 0.7},
+  {fromX: 146, fromY: 40, w: 160, h: 177, toX: 94, toY: 46, scale: 0.875},
+  {fromX: 324, fromY: 33, w: 66, h: 44, toX: 251, toY: 48, scale: 0.8},
+  {fromX: 414, fromY: 153, w: 52, h: 67, toX: 256, toY: 134, scale: 1},
+];
+/** The data plate on the compact panel, its picture's box (above) on it, its name and cells under the picture. */
+const COMPACT_PLATE = {x: 240, y: 44, w: 76, h: 86};
+
+function compact(source, inside) {
+  const panel = new Panel(COMPACT_W, COMPACT_H);
+  panel.fill(0, 0, COMPACT_W, COMPACT_H, 0x050606);
+  panel.fill(2, 2, COMPACT_W - 4, COMPACT_H - 4, inside);
+  // No screws: the parts fill the corners.
+  panel.fill(COMPACT_PLATE.x, COMPACT_PLATE.y, COMPACT_PLATE.w, COMPACT_PLATE.h, 0x2c2f33);
+  panel.frame(COMPACT_PLATE.x + 2, COMPACT_PLATE.y + 2, COMPACT_PLATE.w - 4, COMPACT_PLATE.h - 4, 0x5a5f64);
+  for (const part of COMPACT) panel.paste(source, part);
+  return panel;
+}
+
 const CRC_TABLE = Array.from({length: 256}, (_, index) => {
   let crc = index;
   for (let bit = 0; bit < 8; bit += 1) crc = crc & 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
@@ -371,10 +435,10 @@ function chunk(type, data) {
 }
 
 /** An RGB PNG from its rows (each led by its filter byte, 0). */
-function png(rows) {
+function png({rows, width, height}) {
   const header = Buffer.alloc(13);
-  header.writeUInt32BE(WIDTH, 0);
-  header.writeUInt32BE(HEIGHT, 4);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
   header.set([8, 2, 0, 0, 0], 8);
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
@@ -394,7 +458,11 @@ for (const spec of PANELS) {
     ['panel-live', 0x3d0c0f],
     ['panel-practice', 0x0d1d3d],
   ]) {
-    writeFileSync(join(folder, `${file}.png`), png(draw(inside, spec).rgb565()));
+    const panel = draw(inside, spec);
+    writeFileSync(join(folder, `${file}.png`), png(panel.rgb565()));
+    writeFileSync(join(folder, `${file}-gx10.png`), png(compact(panel, inside).rgb565()));
   }
 }
-console.log(`Cockpit panels: panel.png, panel-live.png, panel-practice.png in ${PANELS.map(spec => spec.folder).join(', ')}`);
+console.log(
+  `Cockpit panels: panel, panel-live and panel-practice (.png, and -gx10.png for the GX10) in ${PANELS.map(spec => spec.folder).join(', ')}`,
+);

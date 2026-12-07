@@ -17,7 +17,7 @@ the M2 EVO and the K110S (below); the others left the radio on 12 November 2026 
 history. `npm run build`
 puts the built widgets there (`widgets.json` says which folder each goes in), with the cockpits' panels
 (`scripts/cockpit-panel.mjs` draws their fixed parts as pictures, cheaper for the radio than drawing them each
-frame); `npm run dev` rebuilds the widgets into `output/` on every save. Full card copies taken from the radio stay
+frame; `-gx10.png` ones for the GX10, below); `npm run dev` rebuilds the widgets into `output/` on every save. Full card copies taken from the radio stay
 out of git (`backups/`, `update-2.12.5/`).
 
 - **Cockpit:** the M2 EVO's whole screen as a heli's instrument panel: warning lights (arming and the throttle as one guarded toggle in its box: its red guard closed over
@@ -37,6 +37,10 @@ out of git (`backups/`, `update-2.12.5/`).
   are in the top bar). The panel turns dark red while the motor can
   spin, LEVEL lights blue, RESCUE and TELE white on dark red, a green dot in TELE's box while telemetry comes in. Built from EdgeTX's LVGL objects, so the radio redraws
   only what changes, and the screen keeps up at 20 frames a second (EdgeTX's most).
+- **On the GX10** (320 × 204 under its top bar, where the TX16S has 480 × 227) the Cockpit and the K110Cockpit draw a
+  compact panel: the same parts moved and scaled (the arming box and the four lights across the top, then small levers,
+  the big gauge, and the data plate over the cyclic), the curve plot and the cell gauge (the K110S's idle up tiles) left
+  out (`COMPACT` in both, and in `scripts/cockpit-panel.mjs`). The zone's width picks it, so one card serves both radios.
 - **K110Cockpit:** the K110S's whole screen, laid out as the Cockpit so nothing moves when switching models: the
   same lights (LEVEL in 6G; RESCUE while SH is held; TELE stays dark; LOW BATT under 30 s left on the Pack timer; "battery 50 %" and two buzzes at 3:30 flown, when its resting volts say a pack is half used), quadrant
   (detents LOW, IU2, IU3 at their curves' mid stick throttle) and collective, the Pack timer as the fuel gauge (the time
@@ -105,7 +109,7 @@ of motor on (`k110s_log.py`), its one cockpit screen (`k110s_screen.py`) and its
 (`k110s_picture.py`), the M2 EVO's failsafe cutting the motor on a lost link while the rest holds
 (`m2evo_failsafe.py`), each model's pre-flight checklist as its notes, no longer shown when it loads (`sd-card/MODELS/M2_EVO.txt`
 and `K110S.txt`, `checklists.py` then `checklists_off.py`; each also holds its sim calibration flight plan, for now), the inactivity alarm after 10 minutes untouched (`inactivity_alarm.py`), and practice
-rates on SG up (moved from SD, `practice_on_sg.py`, then to SG up, `practice_sg_up.py`, easier to flip back to land; SG wanted down at start-up, `sg_warning.py`; "low rates" said on arming with SG up, `practice_arm_warning.py`) for soft landings on both models: cyclic 55 %, rudder 65 % (`practice_lower.py`, from 70 and 80), a gentler pitch curve CPP keeping the hover
+rates on SC with the self-level (SC up full rates, middle practice rates, down self-level on practice rates, `practice_on_sc.py`, after SD then SG: one 3-way switch for both, no button needed on the GX10; "low rates" said on arming on them, `practice_arm_warning.py`) for soft landings on both models: cyclic 55 %, rudder 65 % (`practice_lower.py`, from 70 and 80), a gentler pitch curve CPP keeping the hover
 pitch where it is (-3° to +8°, 25 % gentler since 25 Nov 2026, `practice_pitch_gentler.py`; Low RPM keeping its own), "low rates" said, the whole cockpit dark blue, a blue frame and PRACTICE with its rate (the Prac lines' weight) on the cockpits
 (`practice_rates.py`), and the K110S's Low RPM pitch hovering at mid stick, 30 % gentler (`k110s_low_pitch.py`). Then it
 copies the

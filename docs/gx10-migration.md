@@ -1,8 +1,8 @@
 # Moving to the RadioMaster GX10
 
-The plan for replacing the TX16S with a RadioMaster GX10, written on 16 November 2026 before buying it, and brought up to
+The plan for replacing the TX16S with a RadioMaster GX10, written on 16 November 2026 before buying it, brought up to
 date on 2 December 2026 (the standard GX10, not the MAX; the switch uses added since 16 Nov; an offer of 230 for the
-TX16S).
+TX16S) and bought on 7 December 2026.
 
 ## The radio: the standard GX10
 
@@ -27,7 +27,40 @@ Gauge stay as they are, the sensors keep their names, and the K110S (Futaba S-FH
 | iRangeX IRX4 Lite          | £47.80 at Flying Tech, about $32 Banggood   | Made for FrSky's Lite bay, the same small bay: not yet seen in a GX10 |
 | RadioMaster RM 4IN1 (Nano) | $59.99 at RadioMaster, €72 to €80 in the EU | Made for RadioMaster's Nano bay                                       |
 
-Both only need their CC2500 chip here (FrSky X2 and S-FHSS). Used ones sell for €20 to €35.
+Both only need their CC2500 chip here (FrSky X2 and S-FHSS). Used ones sell for €20 to €35. An RM 4IN1 must be the FCC
+version: the EU LBT one keeps only FrSky X LBT, HoTT and DSMX, so it would lose the K110S's S-FHSS.
+
+The module chosen (7 Dec 2026): the **IRX4 Lite**. The RM 4IN1 is out of stock everywhere in Europe (Flying Tech lists it
+as discontinued), Banggood has no IRX4 Lite left, and no French shop has either (studioSPORT dropped the RM 4IN1;
+Drone-FPV-Racer, Flash RC and Miniplanes have none). Every IRX4 Lite on eBay.fr and eBay.de (the same sellers), checked
+on 7 Dec 2026, delivered to 72000:
+
+| Seller                                 | From      | Total, delivered                | Arrives (eBay)   | Returns              |
+| -------------------------------------- | --------- | ------------------------------- | ---------------- | -------------------- |
+| [STASRC][stasrc] (shop, 1.3K, 99.5%)   | Shenzhen  | €58, duties and VAT paid        | 18 to 30 Dec     | 30 days, buyer pays  |
+| [5starhobby][5star] (shop, 33K, 99.5%) | Shenzhen  | €63, duties and VAT paid        | 18 to 30 Dec     | 14 days, buyer pays  |
+| [5starhobby][5star2] (other listing)   | Shenzhen  | €61, duties and VAT paid        | 18 Dec to 6 Jan  | 14 days, buyer pays  |
+| [midlandhelicopters][midland] (29K)    | UK        | €62, plus VAT on arrival maybe  | 15 to 22 Dec     | 30 days, buyer pays  |
+| [Pincei_us][pincei] (shop, 5.2K)       | Shenzhen  | €65 to €81, duties and VAT paid | 21 Dec to 1 Jan  | 30 days, seller pays |
+| [2eran-shop][2eran] (private, 3)       | Rome      | €69, inside the EU              | 10 to 18 Dec     | 30 days, buyer pays  |
+| [fatsharkfactory][fatshark] (private)  | Hong Kong | €51, free postage               | 28 Dec to 28 Jan | private seller       |
+
+STASRC is the pick: the cheapest shop with taxes paid, tracked, 30 days to send it back (the fit in the GX10 is still
+unproven), before the end of December. 5starhobby is the same for €5 more from a much bigger shop. midlandhelicopters
+comes soonest from a shop, but eBay does not collect the VAT on it: the carrier may ask for about €12 VAT plus a fee.
+2eran-shop is the quickest, but its listing details are copied from clothing and it has 3 reviews. AliExpress (Dec 2026) has a few IRX4 Lites at €56 to €59 from stores with almost no sales, and an "ARM" one at €51: none better. Avoid
+any listing sold as "ARM": Banggood says its next batch is "ARM" instead of the STM32 the Multi firmware is built for.
+
+Second-hand ones on Leboncoin and Vinted (Dec 2026) were JR-size modules (an IRX4+ and a FrSky ARM, for the Taranis bay,
+too big for the GX10), most already being sold: check the photo for "IRX4 Lite" before buying one used.
+
+[stasrc]: https://www.ebay.fr/itm/127132739053
+[5star]: https://www.ebay.fr/itm/167729661629
+[5star2]: https://www.ebay.fr/itm/396851799961
+[midland]: https://www.ebay.fr/itm/377110569835
+[pincei]: https://www.ebay.fr/itm/358098217758
+[2eran]: https://www.ebay.fr/itm/128158442309
+[fatshark]: https://www.ebay.fr/itm/287307161588
 
 Will the IRX4 Lite work in the GX10 (checked 16 Nov 2026)? Very likely; only the physical fit is unproven:
 
@@ -58,16 +91,16 @@ Both radios run EdgeTX 2.12 with the same Lua API, and the GX10 has a vibration 
 | Arming on SA                      | Small  | SA is a momentary on the GX10: arm on SB (model, sounds, switch warning, widgets)     |
 | The K110S's log (L8)              | None   | Since 2 Dec it runs while not disarmed (L5, read from SA): it follows the arming move |
 | Sim switches (CH10)               | Small  | `sim_switches.py` sends SA on CH10: send SB there, Flightdown's sim reads the channel |
-| K110S Low RPM on SB               | Small  | SB arms on the GX10: Low RPM moves to a SW button                                     |
+| K110S Low RPM on SB               | Small  | SB arms on the GX10: Low RPM moves to a SW button (the only one left to place)        |
 | Calibration marks on SB           | Small  | Flightdown marks SB-down stretches: move them to SD (momentary on top), read SD there |
-| Practice rates on SG              | Small  | SG is a momentary at the back on the GX10: practice rates move to a SW button         |
+| Practice rates                    | Done   | On SC with the self-level since 7 Dec (`practice_on_sc.py`): up full, middle, down    |
 | Switch reads in Flightdown        | Medium | Practice (SG), marks (SB), the sim's radio feed, the Radio tab: map names per radio   |
 | The link                          | Small  | Internal module off, Multi FrSky X2 LBT (EU) on the external module                   |
 | Pack buttons (`6pos`, P2 in logs) | Medium | SW1 to SW6 as one group: widgets, logs and Flightdown's log import read them          |
-| Cockpit and K110Cockpit widgets   | Big    | Both 480 × 227 with fixed pictures, reading `sa`, `sg`, `6pos`: redraw for 320 × 240  |
+| Cockpit and K110Cockpit widgets   | Done   | A compact panel on a 320-wide zone (`COMPACT`); they still read `sa` and `6pos`       |
 | Other widgets, top bar            | Check  | They size to their zone, but the top bar is narrower: Timers and FMStatus may not fit |
 | Deploy                            | Small  | The GX10's drive (512 MB inside, an SD card turns it off); never copy `radio.yml`     |
-| Flightdown's Radio tab            | Medium | A 320 × 240 GX10 screen beside the TX16S one                                          |
+| Flightdown's Radio tab            | Done   | TX16S or GX10 picked there, the sim's screen too (`radios.ts`)                        |
 
 ## Checklist
 
@@ -75,19 +108,26 @@ Before buying:
 
 - [x] Find out what is in the M2 EVO: an R-XSR and a Juice Gauge.
 - [x] Check the IRX4 Lite works in the GX10: very likely, only its fit is unproven (see above).
-- [ ] Check a Nano 4-in-1 is in stock (IRX4 Lite from a shop that takes returns, or the RM 4IN1).
-- [ ] Buy the standard GX10 (X4-V2 Hall gimbals; not the MAX), two 18650 cells and the 4-in-1.
+- [x] Check a Nano 4-in-1 is in stock: the RM 4IN1 is not, the IRX4 Lite is (STASRC on eBay.fr, see above).
+- [ ] Buy the IRX4 Lite. Ordered from Banggood on 4 Dec 2026 (order 117021781, €40.70), but it has no stock and keeps
+      moving the ship date (now "before 16 Jan 2027"), and its next batch has a different chip ("ARM"): cancel it while it
+      is still unshipped and buy from STASRC instead.
+- [x] Buy the standard GX10 (X4-V2 Hall gimbals; not the MAX), on 7 Dec 2026; two 18650 cells and the 4-in-1 still to get.
 
 In this repo and Flightdown, before it arrives:
 
-- [ ] A `gx10` branch: the arming on SB, the pack picked with SW1 to SW6, the Cockpit and K110Cockpit drawn again for
-      320 × 240 (and reading the GX10's switches), the other widgets checked at the GX10's zone sizes and in its top bar.
+- [x] The Cockpit and K110Cockpit drawn again for the GX10: a compact panel when the zone is 320 wide (7 Dec).
+- [x] Practice rates on SC with the self-level (`practice_on_sc.py`, 7 Dec): no SW button needed for them.
+- [ ] Deploy `practice_on_sc.py` to the TX16S, then make Flightdown read practice rates from SC (not SG up) from that
+      radio time (`onPractice` in `src/model/flying.ts`, the Radio tab's roles and the sim's feed).
+- [ ] The widgets reading the GX10's switches: arming on SB, the pack picked with SW1 to SW6; the other widgets
+      checked at the GX10's zone sizes and in its narrower top bar (five 56 px slots), in Flightdown's Radio tab.
 - [ ] Model scripts for the GX10: SA to SB (with `sim_switches.py`'s CH10), the link on the external module, SW1 to SW6
       as a group, the K110S's Low RPM and both practice rates on SW buttons; `six_pos.py` and the TX16S top bar zones
       left out of its deploy.
 - [ ] `deploy.sh` pointed at the GX10's drive.
-- [ ] Flightdown: switch names per radio (TX16S names kept for the old logs): the pack from SW1 to SW6 (P2), practice
-      rates (SG), calibration marks (SB to SD), the sim's radio feed; and a GX10 screen in the Radio tab.
+- [ ] Flightdown: switch names per radio (TX16S names kept for the old logs): the pack from SW1 to SW6 (P2),
+      calibration marks (SB to SD), the sim's radio feed. (The GX10's screen is in the Radio tab and the sim since 7 Dec.)
 - [ ] Check how EdgeTX logs SW1 to SW6 (one column per button or one for the group) before writing the import.
 
 When the radio arrives:

@@ -379,7 +379,7 @@ mixData:
    flightModes: 000000000
    weight: 100
    offset: 0
-   swtch: "SG0"
+   swtch: "!SC0"
    curve: 
       type: 3
       value: 17
@@ -592,7 +592,7 @@ expoData:
    srcRaw: "Ail"
    weight: 55
    offset: 0
-   swtch: "SG0"
+   swtch: "!SC0"
    curve: 
       type: 3
       value: 12
@@ -620,7 +620,7 @@ expoData:
    srcRaw: "Ele"
    weight: 55
    offset: 0
-   swtch: "SG0"
+   swtch: "!SC0"
    curve: 
       type: 3
       value: 12
@@ -659,7 +659,7 @@ expoData:
    srcRaw: "Rud"
    weight: 65
    offset: 0
-   swtch: "SG0"
+   swtch: "!SC0"
    curve: 
       type: 1
       value: 30
@@ -991,7 +991,7 @@ logicalSw:
       duration: 0
    17:
       func: FUNC_AND
-      def: "SA2,SG0"
+      def: "SA2,!SC0"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -1100,8 +1100,6 @@ switchWarning:
    SE:
       pos: up
    SF:
-      pos: down
-   SG:
       pos: down
 rssiSource: none
 rfAlarms: 

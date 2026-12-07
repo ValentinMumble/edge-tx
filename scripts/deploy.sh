@@ -87,6 +87,7 @@ python3 -I "$here/k110s_low_lower.py" "$card/MODELS/model21.yml"
 python3 -I "$here/k110s_failsafe.py" "$card/MODELS/model21.yml"
 python3 -I "$here/k110s_rescue_softer.py" "$card/MODELS/model21.yml"
 python3 -I "$here/k110s_low_centre.py" "$card/MODELS/model21.yml"
+python3 -I "$here/practice_on_sc.py" "$card"
 
 for folder in $folders; do
   mkdir -p "$card/WIDGETS/$folder"

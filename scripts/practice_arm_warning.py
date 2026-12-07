@@ -29,7 +29,7 @@ for name in ['model20.yml', 'model21.yml']:
 
     # practice_sg_up.py later puts it on SG up.
     found = re.search(
-        rf'^   (\d+): *\n      func: FUNC_AND *\n      def: "(?:{CONDITION}|SA2,SG0)" *\n', switches.group(1), re.M
+        rf'^   (\d+): *\n      func: FUNC_AND *\n      def: "(?:{CONDITION}|SA2,SG0|SA2,!SC0)" *\n', switches.group(1), re.M
     )
     if found and sound.group(2) == f'L{int(found.group(1)) + 1}':
         print(f'{name}: "low rates" is already said on arming with practice rates')

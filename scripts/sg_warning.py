@@ -21,6 +21,10 @@ for name in ['model20.yml', 'model21.yml']:
     if re.search(r'^   SG: *$', check.group(1), re.M):
         print(f'{name}: SG is already checked at start-up')
         continue
+    # practice_on_sc.py moved the practice rates to SC and took SG out of the check.
+    if 'swtch: "!SC0"' in text:
+        print(f'{name}: the practice rates are on SC, checked at start-up with it')
+        continue
     last = re.search(r'^   SF: *\n      pos: \w+ *\n', check.group(1), re.M)
     assert last and check.group(1).endswith(last.group(0)), f'{name}: SF is not the last switch checked'
     text = text[: check.end(1)] + '   SG:\n      pos: up\n' + text[check.end(1) :]

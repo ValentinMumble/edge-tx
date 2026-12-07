@@ -20,7 +20,9 @@ for name in ['model20.yml', 'model21.yml']:
     newline = '\r\n' if '\r\n' in raw else '\n'
     text = raw.replace('\r\n', '\n')
     if '"SG2"' not in text and '"SA2,SG2"' not in text:
-        assert text.count('   swtch: "SG0"') == LINES, f'{name}: no SG2 left, but not the {LINES} SG0 lines expected'
+        # practice_on_sc.py later moves them from SG0 to !SC0.
+        on = '"!SC0"' if '"SA2,!SC0"' in text else '"SG0"'
+        assert text.count(f'   swtch: {on}') == LINES, f'{name}: no SG2 left, but not the {LINES} {on} lines expected'
         print(f'{name}: the practice rates are already on SG up')
         continue
     lines = len(re.findall(r'^   swtch: "SG2" *$', text, re.M))
