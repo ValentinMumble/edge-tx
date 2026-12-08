@@ -118,8 +118,9 @@ In this repo and Flightdown, before it arrives:
 
 - [x] The Cockpit and K110Cockpit drawn again for the GX10: a compact panel when the zone is 320 wide (7 Dec).
 - [x] Practice rates on SC with the self-level (`practice_on_sc.py`, 7 Dec): no SW button needed for them.
-- [ ] Deploy `practice_on_sc.py` to the TX16S, then make Flightdown read practice rates from SC (not SG up) from that
-      radio time (`onPractice` in `src/model/flying.ts`, the Radio tab's roles and the sim's feed).
+- [ ] Deploy `practice_on_sc.py` to the GX10 (the TX16S flew its last on 8 Dec 2026 without it), then make Flightdown
+      read practice rates from SC (not SG up) on the GX10's logs (`onPractice` in `src/model/flying.ts`, the Radio
+      tab's roles and the sim's feed).
 - [ ] The widgets reading the GX10's switches: arming on SB, the pack picked with SW1 to SW6; the other widgets
       checked at the GX10's zone sizes and in its narrower top bar (five 56 px slots), in Flightdown's Radio tab.
 - [ ] Model scripts for the GX10: SA to SB (with `sim_switches.py`'s CH10), the link on the external module, SW1 to SW6
@@ -145,11 +146,12 @@ When the radio arrives:
 - [ ] Sticks calibrated, then the rates tried on the sim (smaller gimbals than the TX16S's).
 - [ ] A hover, then the first logs into Flightdown.
 
-Before selling the TX16S (offer of 230 on 2 Dec 2026; hand it over only once both helis fly on the GX10):
+Selling the TX16S (offer of 230 on 2 Dec 2026). It flew its last on 8 Dec 2026 (M2 EVO and K110S):
 
-- [ ] Its whole card into `backups/` (`2026-12-02-full-card` holds the old 250 MB card; take a fresh copy of the 128 GB
-      card after its last deploy, and keep that card: the GX10 takes it, or its 512 MB inside).
-- [ ] A factory reset; in Flightdown, the GX10 added and the TX16S marked sold with its price.
+- [x] Its whole card into `backups/2026-12-08-before-sale` (8 Dec, 1828 files, checked against the card).
+- [x] Reset: the card wiped and the stock EdgeTX pack put on (c480x272 2.12.3 and the English voices, checked file by
+      file). On the radio: start it, let it make fresh settings, calibrate the sticks.
+- [ ] In Flightdown, the GX10 added and the TX16S marked sold with its price.
 
 ## Sources
 
