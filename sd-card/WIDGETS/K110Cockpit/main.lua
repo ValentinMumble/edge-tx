@@ -65,8 +65,8 @@ function clock(seconds)
 end
 function look(widget)
     local view = widget.view
-    local armed = getValue("sa") == 1024
-    view.hold = getValue("sf") ~= -1024
+    local armed = getValue("sf") == 1024
+    view.hold = getValue("sb") ~= -1024
     local mode = getValue("se")
     view.idle = mode <= -512 and 1 or (mode >= 512 and 3 or 2)
     view.motorOff = view.hold or not armed
@@ -116,8 +116,8 @@ function look(widget)
     local rescue = getValue("sh") > 0
     set(
         2,
-        "LEVEL",
-        getValue("sc") >= 1024 or rescue,
+        getValue("sc") >= 1024 and "LEVEL" or "LOW RATE",
+        view.practice,
         3896745,
         16777215
     )
@@ -1673,8 +1673,8 @@ end
 local name = "K110Cockpit"
 --- The K110S's whole screen (480 × 227, under the top bar), laid out exactly as the M2 EVO's Cockpit so nothing moves
 -- when switching models: each place shows the same thing, or the K110S's nearest one, as it has no telemetry.
--- - The warning lights in the Cockpit's slots: SAFE (green) or ARMED (SA down), THR ON or OFF (SF), LEVEL (SC down,
---   6G self-level), RESCUE while SH is held (k110s_rescue.py: 6G, then a climb), TELE always dark (it has no
+-- - The warning lights in the Cockpit's slots: SAFE (green) or ARMED (SF down), THR ON or OFF (SB), LOW RATE (SC middle,
+--   practice rates) or LEVEL (SC down, 6G on them), RESCUE while SH is held (k110s_rescue.py: 6G, then a climb), TELE always dark (it has no
 --   telemetry), LOW BATT once the Pack timer has under 30 s left; "battery 50 %" and two buzzes once it is past half;
 --   the panel turns dark red while the motor can spin.
 -- - The throttle as a quadrant: a detent per idle up (LOW, IU2, IU3, at the throttle each gives at mid stick, from the

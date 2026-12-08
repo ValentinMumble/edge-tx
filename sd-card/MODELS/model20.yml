@@ -504,7 +504,7 @@ mixData:
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "SA"
+   name: "SF"
  -
    destCh: 9
    srcRaw: "MAX"
@@ -516,12 +516,12 @@ mixData:
    flightModes: 000000000
    weight: 100
    offset: 0
-   swtch: "SA2"
+   swtch: "SF2"
    delayUp: 0
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "SA arm"
+   name: "SF arm"
  -
    destCh: 10
    srcRaw: "MAX"
@@ -538,7 +538,7 @@ mixData:
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "SF"
+   name: "SB"
  -
    destCh: 10
    srcRaw: "MAX"
@@ -550,12 +550,12 @@ mixData:
    flightModes: 000000000
    weight: 100
    offset: 0
-   swtch: "SF0"
+   swtch: "SB0"
    delayUp: 0
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "SF on"
+   name: "SB on"
 limitData: 
    1:
       min: 0
@@ -895,7 +895,7 @@ logicalSw:
       duration: 0
    3:
       func: FUNC_VPOS
-      def: "SF,0"
+      def: "SB,-50"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -903,7 +903,7 @@ logicalSw:
       duration: 0
    4:
       func: FUNC_VNEG
-      def: "SA,1"
+      def: "SF,1"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -991,7 +991,7 @@ logicalSw:
       duration: 0
    17:
       func: FUNC_AND
-      def: "SA2,!SC0"
+      def: "SF2,!SC0"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -1007,11 +1007,11 @@ customFn:
       func: RESET
       def: "Tmr1,1"
    2:
-      swtch: "SF0"
+      swtch: "SB0"
       func: PLAY_TRACK
       def: "thract,1,1x"
    3:
-      swtch: "SF2"
+      swtch: "!SB0"
       func: PLAY_TRACK
       def: "thrcut,1,1x"
    4:
@@ -1051,15 +1051,15 @@ customFn:
       func: HAPTIC
       def: "3,0,15"
    14:
-      swtch: "SA2"
+      swtch: "SF2"
       func: PLAY_TRACK
       def: "armed,1,1x"
    15:
-      swtch: "!SA2"
+      swtch: "!SF2"
       func: PLAY_TRACK
       def: "disarm,1,1x"
    16:
-      swtch: "SA2"
+      swtch: "SF2"
       func: LOGS
       def: "2,1"
    17:
@@ -1093,14 +1093,14 @@ flightModeData:
             val: 329
 thrTraceSrc: Thr
 switchWarning: 
-   SA:
-      pos: up
+   SB:
+      pos: down
    SC:
       pos: up
    SE:
       pos: up
    SF:
-      pos: down
+      pos: up
 rssiSource: none
 rfAlarms: 
    warning: 45

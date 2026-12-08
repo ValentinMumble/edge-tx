@@ -164,8 +164,8 @@ function picture(widget: Widget, file: string | undefined, width: number, height
 }
 
 /**
- * A switch's light: a small pill with a lamp, lit in `color` when on, dark when off, and what it is for ("SA ARM"),
- * cut to the switch's name ("SA") when the pill is too narrow for both.
+ * A switch's light: a small pill with a lamp, lit in `color` when on, dark when off, and what it is for ("SF ARM"),
+ * cut to the switch's name ("SF") when the pill is too narrow for both.
  */
 function switchLight(
   x: number,
@@ -211,8 +211,8 @@ function draw(widget: Widget, width: number, height: number): void {
     const [nameWidth] = lcd.sizeText(info.name!, SMLSIZE);
     if (6 + wordWidth + 8 + nameWidth <= left) lcd.drawText(left, 9, info.name!, SMLSIZE + RIGHT + lcd.RGB(0xc0c6cd));
     const pill = math.min(64, math.floor((left - 10) / 2));
-    switchLight(6, 28, pill, 'SA ARM', isArmed, 0xffb020, state.fill);
-    switchLight(10 + pill, 28, pill, 'SF THR', isThrottleActive, 0xff5a5f, state.fill);
+    switchLight(6, 28, pill, 'SF ARM', isArmed, 0xffb020, state.fill);
+    switchLight(10 + pill, 28, pill, 'SB THR', isThrottleActive, 0xff5a5f, state.fill);
     const bitmap = picture(widget, info.bitmap, left - 4, height - 48);
     if (bitmap != null) lcd.drawBitmap(bitmap, 4, 46);
   } else {
@@ -222,8 +222,8 @@ function draw(widget: Widget, width: number, height: number): void {
     const x = radius * 2 + 12;
     if (width - x >= 60) lcd.drawText(x, math.floor(height / 2) - 20, state.word, MIDSIZE + lcd.RGB(state.ink));
     if (width - x >= 116 && height >= 40) {
-      switchLight(x, math.floor(height / 2) + 4, 54, 'SA ARM', isArmed, 0xffb020, state.fill);
-      switchLight(x + 58, math.floor(height / 2) + 4, 54, 'SF THR', isThrottleActive, 0xff5a5f, state.fill);
+      switchLight(x, math.floor(height / 2) + 4, 54, 'SF ARM', isArmed, 0xffb020, state.fill);
+      switchLight(x + 58, math.floor(height / 2) + 4, 54, 'SB THR', isThrottleActive, 0xff5a5f, state.fill);
     }
   }
 }

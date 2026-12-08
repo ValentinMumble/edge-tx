@@ -71,8 +71,8 @@ function fuelLeft(widget)
 end
 function look(widget)
     local view = widget.view
-    local armed = getValue("sa") == 1024
-    view.hold = getValue("sf") ~= -1024
+    local armed = getValue("sf") == 1024
+    view.hold = getValue("sb") ~= -1024
     view.rescue = getValue("sh") > 0
     local mode = getValue("se")
     view.idle = mode <= -512 and 1 or (mode >= 512 and 3 or 2)
@@ -119,8 +119,8 @@ function look(widget)
     set(1, view.hold and "THR OFF" or "THR ON", not view.hold, AMBER)
     set(
         2,
-        "LEVEL",
-        getValue("sc") >= 1024,
+        getValue("sc") >= 1024 and "LEVEL" or "LOW RATE",
+        view.practice,
         3896745,
         16777215
     )
@@ -1700,9 +1700,9 @@ function practiceRate()
 end
 local name = "Cockpit"
 --- The whole screen as a heli's instrument panel (480 × 227, under the top bar):
--- - across the top: arming (SA) and the throttle (SF) as one guarded toggle in its box (the guard closed
+-- - across the top: arming (SF) and the throttle (SB) as one guarded toggle in its box (the guard closed
 --   while SAFE, flipped up once ARMED, the lever up for THR ON, the box lit green, amber or red), then the warning lights:
---   LEVEL (SC, self-level),
+--   LOW RATE (SC middle, practice rates) or LEVEL (SC down, self-level on them),
 --   RESCUE (SH), LOW BATT (LOW VOLT while the low-cell alarm is on, NOT FULL when the pack was not full when plugged
 --   in), TELE (no telemetry, a green dot in its box while it comes in); the panel turns dark red while the motor
 --   can spin;
@@ -1716,7 +1716,7 @@ local name = "Cockpit"
 --   when the pack runs low;
 -- - the model's data plate (picture, name, cells); the curves as the K110Cockpit draws them: the idle ups' flat
 --   throttle lines (FM1 to FM3, the governor's head speeds), the one SE picks lit green with what S1 adds, and over
---   them the pitch curve flown in blue (the idle up's, CP1 to CP3, or the self-level one, CPL, while LEVEL is lit),
+--   them the pitch curve flown in blue (the idle up's, CP1 to CP3, or the self-level one, CPL, while SC is down),
 --   a dot at the collective stick on the throttle and at the pitch sent, read from the model; volts a cell as a gauge;
 --   and the cyclic and the rudder: where the sticks are and what is sent, to check them. The timers (this pack's, the sortie's) are in the top bar
 --   (the Timers widget); this one starts the sortie's again each day.
@@ -1927,7 +1927,7 @@ local function follow(widget)
             buzz(2, 15)
         end
     end
-    local running = getValue("sa") == 1024 and getValue("sf") == -1024
+    local running = getValue("sf") == 1024 and getValue("sb") == -1024
     if running and left < LOW_FUEL and now - widget.lowAt >= ALARM_EVERY then
         widget.lowAt = now
         buzz(3, 30)

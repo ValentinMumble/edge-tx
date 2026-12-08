@@ -87,11 +87,11 @@ Both radios run EdgeTX 2.12 with the same Lua API, and the GX10 has a vibration 
 | --------------------------------- | ------ | ------------------------------------------------------------------------------------- |
 | Mixes, timers, sounds             | None   | The mixes only read logical switches                                                  |
 | SC gyro, SE idle up, SH rescue    | None   | Same names (SH is a back momentary, as now; the K110S's rescue call plays on SH too)  |
-| SF hold                           | None   | 3 positions on the GX10: use its two ends                                             |
-| Arming on SA                      | Small  | SA is a momentary on the GX10: arm on SB (model, sounds, switch warning, widgets)     |
+| Hold on SB                        | Done   | `gx10_switches.py` (8 Dec): a left toggle, as SF was on the TX16S; its middle holds   |
+| Arming on SF                      | Done   | SA is a momentary on the GX10: arm on SF (`gx10_switches.py`, the widgets, Flightdown) |
 | The K110S's log (L8)              | None   | Since 2 Dec it runs while not disarmed (L5, read from SA): it follows the arming move |
-| Sim switches (CH10)               | Small  | `sim_switches.py` sends SA on CH10: send SB there, Flightdown's sim reads the channel |
-| K110S Low RPM on SB               | Small  | SB arms on the GX10: Low RPM moves to a SW button (the only one left to place)        |
+| Sim switches (CH10, CH11)         | Done   | Arming (SF) on CH10, hold (SB) on CH11; Flightdown's sim takes either era's mixes      |
+| K110S Low RPM                     | None   | On SE's IU1 since `k110s_iu1_low.py`: SB was free for hold                            |
 | Calibration marks on SB           | Small  | Flightdown marks SB-down stretches: move them to SD (momentary on top), read SD there |
 | Practice rates                    | Done   | On SC with the self-level since 7 Dec (`practice_on_sc.py`): up full, middle, down    |
 | Switch reads in Flightdown        | Medium | Practice (SG), marks (SB), the sim's radio feed, the Radio tab: map names per radio   |
@@ -121,9 +121,10 @@ In this repo and Flightdown, before it arrives:
 - [ ] Deploy `practice_on_sc.py` to the GX10 (the TX16S flew its last on 8 Dec 2026 without it), then make Flightdown
       read practice rates from SC (not SG up) on the GX10's logs (`onPractice` in `src/model/flying.ts`, the Radio
       tab's roles and the sim's feed).
-- [ ] The widgets reading the GX10's switches: arming on SB, the pack picked with SW1 to SW6; the other widgets
+- [x] Throttle hold on SB (left), arming on SF, in the models, widgets and Flightdown (`gx10_switches.py`, 8 Dec).
+- [ ] The widgets reading the GX10's pack buttons: the pack picked with SW1 to SW6; the other widgets
       checked at the GX10's zone sizes and in its narrower top bar (five 56 px slots), in Flightdown's Radio tab.
-- [ ] Model scripts for the GX10: SA to SB (with `sim_switches.py`'s CH10), the link on the external module, SW1 to SW6
+- [ ] Model scripts for the GX10: the link on the external module, SW1 to SW6
       as a group, the K110S's Low RPM and both practice rates on SW buttons; `six_pos.py` and the TX16S top bar zones
       left out of its deploy.
 - [ ] `deploy.sh` pointed at the GX10's drive.
@@ -146,12 +147,12 @@ When the radio arrives:
 - [ ] Sticks calibrated, then the rates tried on the sim (smaller gimbals than the TX16S's).
 - [ ] A hover, then the first logs into Flightdown.
 
-Selling the TX16S (offer of 230 on 2 Dec 2026). It flew its last on 8 Dec 2026 (M2 EVO and K110S):
+Selling the TX16S (offer of 230 on 2 Dec 2026, sold for €240 on 8 Dec). It flew its last on 8 Dec 2026 (M2 EVO and K110S):
 
 - [x] Its whole card into `backups/2026-12-08-before-sale` (8 Dec, 1828 files, checked against the card).
 - [x] Reset: the card wiped and the stock EdgeTX pack put on (c480x272 2.12.3 and the English voices, checked file by
       file). On the radio: start it, let it make fresh settings, calibrate the sticks.
-- [ ] In Flightdown, the GX10 added and the TX16S marked sold with its price.
+- [x] In Flightdown, the GX10 added (€167.50) and the TX16S marked sold for €240 (8 Dec).
 
 ## Sources
 

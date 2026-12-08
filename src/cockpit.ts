@@ -2,9 +2,9 @@ const name = 'Cockpit';
 
 /**
  * The whole screen as a heli's instrument panel (480 × 227, under the top bar):
- * - across the top: arming (SA) and the throttle (SF) as one guarded toggle in its box (the guard closed
+ * - across the top: arming (SF) and the throttle (SB) as one guarded toggle in its box (the guard closed
  *   while SAFE, flipped up once ARMED, the lever up for THR ON, the box lit green, amber or red), then the warning lights:
- *   LEVEL (SC, self-level),
+ *   LOW RATE (SC middle, practice rates) or LEVEL (SC down, self-level on them),
  *   RESCUE (SH), LOW BATT (LOW VOLT while the low-cell alarm is on, NOT FULL when the pack was not full when plugged
  *   in), TELE (no telemetry, a green dot in its box while it comes in); the panel turns dark red while the motor
  *   can spin;
@@ -18,7 +18,7 @@ const name = 'Cockpit';
  *   when the pack runs low;
  * - the model's data plate (picture, name, cells); the curves as the K110Cockpit draws them: the idle ups' flat
  *   throttle lines (FM1 to FM3, the governor's head speeds), the one SE picks lit green with what S1 adds, and over
- *   them the pitch curve flown in blue (the idle up's, CP1 to CP3, or the self-level one, CPL, while LEVEL is lit),
+ *   them the pitch curve flown in blue (the idle up's, CP1 to CP3, or the self-level one, CPL, while SC is down),
  *   a dot at the collective stick on the throttle and at the pitch sent, read from the model; volts a cell as a gauge;
  *   and the cyclic and the rudder: where the sticks are and what is sent, to check them. The timers (this pack's, the sortie's) are in the top bar
  *   (the Timers widget); this one starts the sortie's again each day.
@@ -74,7 +74,7 @@ type View = {
   /** The practice rates' share of the cyclic, %, while they are on (0 when the model does not say). */
   practiceRate: number;
   /**
-   * The arming switch as drawn, moving towards what SA and SF say (swing): its guard from closed (0) to open (1), its
+   * The arming switch as drawn, moving towards what SF and SB say (swing): its guard from closed (0) to open (1), its
    * lever from down (-1) to up (1), and when they last moved (getTime, -1 before the first look).
    */
   guard: number;
@@ -308,7 +308,7 @@ function follow(widget: Widget): void {
     // Half the pack gone: a buzz in the hands too, as the call is easy to miss over the rotor.
     if (step === HALF) buzz(2, 15);
   }
-  const running = getValue('sa') === 1024 && getValue('sf') === -1024;
+  const running = getValue('sf') === 1024 && getValue('sb') === -1024;
   if (running && left < LOW_FUEL && now - widget.lowAt >= ALARM_EVERY) {
     widget.lowAt = now;
     buzz(3, 30);
@@ -318,8 +318,8 @@ function follow(widget: Widget): void {
 /** Works out what the screen shows now, once, for the objects to read. */
 function look(widget: Widget): void {
   const view = widget.view;
-  const armed = getValue('sa') === 1024;
-  view.hold = getValue('sf') !== -1024;
+  const armed = getValue('sf') === 1024;
+  view.hold = getValue('sb') !== -1024;
   view.rescue = getValue('sh') > 0;
   const mode = getValue('se');
   view.idle = mode <= -512 ? 1 : mode >= 512 ? 3 : 2;
@@ -335,7 +335,7 @@ function look(widget: Widget): void {
   view.packName = plugged.name;
   view.packMah = plugged.mah;
   view.mahLeft = math.floor((plugged.mah * view.left) / 100 + 0.5);
-  // The pitch curve flown, as the model's pitch lines pick it: the self-level one while LEVEL is lit (SC), else the
+  // The pitch curve flown, as the model's pitch lines pick it: the self-level one while SC is down, else the
   // practice one while SC is off up, else the idle up's (the Coll lines).
   view.practice = getValue('sc') > -1024;
   view.practiceRate = view.practice ? practiceRate() : 0;
@@ -352,7 +352,8 @@ function look(widget: Widget): void {
   view.sentRudder = output(3);
 
   // SAFE lit green while disarmed, ARMED amber; THR ON amber while the throttle is on (out of hold), THR OFF dark in
-  // hold; LEVEL blue with white letters, as the flight mode tile in the top bar, while self-level is on.
+  // hold; LOW RATE blue with white letters, as the flight mode tile in the top bar, while the practice rates fly (SC
+  // middle), LEVEL once self-level is on them too (SC down).
   const lights = view.lights;
   const set = (index: number, word: string, on: boolean, color: number, ink = 0x141414) => {
     const light = lights[index];
@@ -364,7 +365,7 @@ function look(widget: Widget): void {
   if (armed) set(0, 'ARMED', true, AMBER);
   else set(0, 'SAFE', true, 0x4fd18b);
   set(1, view.hold ? 'THR OFF' : 'THR ON', !view.hold, AMBER);
-  set(2, 'LEVEL', getValue('sc') >= 1024, 0x3b75a9, 0xffffff);
+  set(2, getValue('sc') >= 1024 ? 'LEVEL' : 'LOW RATE', view.practice, 0x3b75a9, 0xffffff);
   // RESCUE and TELE white on dark red, as FMStatus's RESCUE in the top bar.
   set(3, 'RESCUE', view.rescue, 0x8a1c20, 0xffffff);
   // LOW VOLT while the low-cell alarm is on (15 s from when it went off), before LOW BATT and NOT FULL.
@@ -390,7 +391,7 @@ function lineHeight(font: number): number {
 }
 
 /**
- * Moves the arming switch as drawn towards what SA and SF say, by the time since the last look: the guard open while
+ * Moves the arming switch as drawn towards what SF and SB say, by the time since the last look: the guard open while
  * armed, the lever up while the throttle is on. At once on the first look, or after a gap (the screen hidden): it
  * opens as things are, not replaying a move.
  */
@@ -410,7 +411,7 @@ function swing(view: View, armed: boolean): void {
 }
 
 /**
- * Arming (SA) and the throttle (SF) as one guarded toggle switch, as on an aircraft's switch panel, in its box across
+ * Arming (SF) and the throttle (SB) as one guarded toggle switch, as on an aircraft's switch panel, in its box across
  * the top left, the box lit as a warning light: green SAFE, amber ARMED, red THR ON (the motor can spin). On a black
  * plate, a chrome bat lever on its nut, up ON (throttle on), down OFF; the red guard closed over it while SAFE (its
  * hinge bar and pivots on top, a ridge down its middle), flipped up off it once ARMED; disarmed with the throttle on,

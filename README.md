@@ -23,33 +23,33 @@ out of git (`backups/`, `update-2.12.5/`).
 - **Cockpit:** the M2 EVO's whole screen as a heli's instrument panel: warning lights (arming and the throttle as one guarded toggle in its box: its red guard closed over
   it while SAFE, swinging up once ARMED, the lever flipping up for THR ON, the box lit green, amber or red, UNARMED (THR ON small under it) in amber when
   disarmed with the throttle on;
-  LEVEL, RESCUE, LOW BATT, LOW VOLT or NOT FULL, TELE), the throttle as a quadrant (a detent per idle up, evenly spaced, CUT
+  LOW RATE, RESCUE, LOW BATT, LOW VOLT or NOT FULL, TELE), the throttle as a quadrant (a detent per idle up, evenly spaced, CUT
   guarded in hold, what S1 adds on the lever's knob) and the pitch as a collective against a degree scale, the battery as a fuel gauge (from the charge a
   pack had when plugged in, by its volts a cell, less the mAh used; the mAh left under the %, the % said every 10% (50% with two buzzes) with
   mAhRe's sounds, the pack the 6-position buttons pick under it; three buzzes every 15 s under 25% with the motor on;
   "low battery" and two buzzes once a cell has spent about 2 s under 3.30 V under load, counted over the last few
   seconds, so short dips add up), the model's data plate, the curves as the K110Cockpit draws them: the idle ups' flat
   throttle lines (FM1 to FM3, the governor's head speeds), the one SE picks lit green with what S1 adds, and the pitch
-  curve flown over them in blue (the idle up's CP1 to CP3, or CPL while LEVEL is lit), read from the model, with dots at
+  curve flown over them in blue (the idle up's CP1 to CP3, or CPL while SC is down), read from the model, with dots at
   the collective stick and the pitch sent, and the most pitch it gives, the average volts
   a cell as a gauge, and the cyclic: a ring at the right stick, a dot at what is sent after rates and expo, the rudder
   the same way on a track under it, the values sent (A, E, R) below (the timers
   are in the top bar). The panel turns dark red while the motor can
-  spin, LEVEL lights blue, RESCUE and TELE white on dark red, a green dot in TELE's box while telemetry comes in. Built from EdgeTX's LVGL objects, so the radio redraws
+  spin, LOW RATE lights blue on practice rates (SC middle), LEVEL with self-level on them (SC down), RESCUE and TELE white on dark red, a green dot in TELE's box while telemetry comes in. Built from EdgeTX's LVGL objects, so the radio redraws
   only what changes, and the screen keeps up at 20 frames a second (EdgeTX's most).
 - **On the GX10** (320 × 204 under its top bar, where the TX16S has 480 × 227) the Cockpit and the K110Cockpit draw a
   compact panel: the same parts moved and scaled (the arming box and the four lights across the top, then small levers,
   the big gauge, and the data plate over the cyclic), the curve plot and the cell gauge (the K110S's idle up tiles) left
   out (`COMPACT` in both, and in `scripts/cockpit-panel.mjs`). The zone's width picks it, so one card serves both radios.
 - **K110Cockpit:** the K110S's whole screen, laid out as the Cockpit so nothing moves when switching models: the
-  same lights (LEVEL in 6G; RESCUE while SH is held; TELE stays dark; LOW BATT under 30 s left on the Pack timer; "battery 50 %" and two buzzes at 3:30 flown, when its resting volts say a pack is half used), quadrant
+  same lights (LOW RATE on practice rates, LEVEL in 6G; RESCUE while SH is held; TELE stays dark; LOW BATT under 30 s left on the Pack timer; "battery 50 %" and two buzzes at 3:30 flown, when its resting volts say a pack is half used), quadrant
   (detents LOW, IU2, IU3 at their curves' mid stick throttle) and collective, the Pack timer as the fuel gauge (the time
   left, how fast it counts now, the XK pack the 6-position buttons pick under it), the data plate (1S), the throttle curves in the pitch curve's box
   (Low RPM, IU2, IU3, the one on SE lit green with a dot at the stick) and that idle up's pitch curve over them in blue
   (CPL in Low RPM, the stick straight in IU2 and IU3) with a dot at the pitch sent, all read from the model, the idle
   ups as three tiles in SE's order where the cell gauge is, and the cyclic and rudder (the stick's mark, what is sent).
 - **ArmedModel:** the arming state at a glance: SAFE (grey-green), ARMED (amber, throttle cut) or LIVE (red, the border
-  blinking), the SA and SF switches as two lights, the model's picture, and its main rotor seen from above in the
+  blinking), the arming (SF) and hold (SB) switches as two lights, the model's picture, and its main rotor seen from above in the
   state's colours: still when safe, spooling up when live (a blur and the rotor disc show as it gains speed), coasting
   down after a cut. Red with RESCUE, its border blinking fast, while SH (the rescue) is held.
 - **Pack:** the pack in the heli, picked with the 6-position buttons (its names and sizes at the top of `src/pack.ts`),
@@ -58,7 +58,7 @@ out of git (`backups/`, `update-2.12.5/`).
 - **Power:** amps on a round dial with the peak, and watts.
 - **Link:** RSSI and link quality as bars, amber then red at the radio's alarm levels; the link quality alone in the
   top bar, in %, under "Tele".
-- **FlightState:** the gyro (SC) and the throttle hold (SF) as two lights (the flight mode is in the top bar); RESCUE in
+- **FlightState:** the gyro (SC) and the throttle hold (SB) as two lights (the flight mode is in the top bar); RESCUE in
   red while SH is held.
 - **FMStatus** (in the top bar): the idle up on SE (IU 1 to 3), LOW while its third source is on (the K110S's Low
   RPM), on the M2 EVO what S1 adds under it (amber off the middle), lit while the gyro (SC) is on; RESCUE in red while
@@ -76,7 +76,7 @@ Pack, FlyTimer, Power, Session and mAhRe start again on a new pack: its voltage 
 models reset that count only when telemetry stops while disarmed, so a telemetry dropout in flight is not a new pack;
 Session also wants it gone 15 s, so a dropout before take-off is not counted either.
 
-**The K110S** (`model21.yml`, Futaba S-FHSS, no telemetry), switched as the M2 EVO: SA down arms, SF holds, SC down
+**The K110S** (`model21.yml`, Futaba S-FHSS, no telemetry), switched as the M2 EVO: SF down arms, SB holds (SA and SF on the TX16S), SC down
 is 6G (self-level, else 3D), SE picks the idle up: IU1 (up) Low RPM (a steady 55%, 60 at the stick's ends; soft pitch,
 CPL, -80% to +48%, hovering at about +12% stick), IU2 65% (70 at the ends; pitch CP2, -52% to +60%, gentle around a hover at IU1's stick, so switching does not sink it, `k110s_iu2_softer.py`), IU3 90% (pitch CP3, ±90%), each throttle a gentle V and every idle up
 hovering at about +25% stick (`k110s_low_speed.py`, `k110s_low_pitch.py`, `k110s_low_inverted.py`, `k110s_low_hover.py`,
@@ -110,9 +110,10 @@ of motor on (`k110s_log.py`), its one cockpit screen (`k110s_screen.py`) and its
 (`m2evo_failsafe.py`), each model's pre-flight checklist as its notes, no longer shown when it loads (`sd-card/MODELS/M2_EVO.txt`
 and `K110S.txt`, `checklists.py` then `checklists_off.py`; each also holds its sim calibration flight plan, for now), the inactivity alarm after 10 minutes untouched (`inactivity_alarm.py`), and practice
 rates on SC with the self-level (SC up full rates, middle practice rates, down self-level on practice rates, `practice_on_sc.py`, after SD then SG: one 3-way switch for both, no button needed on the GX10; "low rates" said on arming on them, `practice_arm_warning.py`) for soft landings on both models: cyclic 55 %, rudder 65 % (`practice_lower.py`, from 70 and 80), a gentler pitch curve CPP keeping the hover
-pitch where it is (-3° to +8°, 25 % gentler since 25 Nov 2026, `practice_pitch_gentler.py`; Low RPM keeping its own), "low rates" said, the whole cockpit dark blue, a blue frame and PRACTICE with its rate (the Prac lines' weight) on the cockpits
-(`practice_rates.py`), and the K110S's Low RPM pitch hovering at mid stick, 30 % gentler (`k110s_low_pitch.py`). Then it
-copies the
+pitch where it is (-3° to +8°, 25 % gentler since 25 Nov 2026, `practice_pitch_gentler.py`; Low RPM keeping its own), "low rates" said, the whole cockpit dark blue, a blue frame and PRACTICE with its rate (the Prac lines' weight) and the LOW RATE light on the cockpits
+(`practice_rates.py`), and the K110S's Low RPM pitch hovering at mid stick, 30 % gentler (`k110s_low_pitch.py`). Last,
+both models onto the GX10's switches (`gx10_switches.py`): throttle hold on SB, the left toggle (its middle holds too),
+arming on SF (SA springs back there); once a card has them, the older model scripts are skipped. Then it copies the
 built widgets and mAhRe from `sd-card/`. It backs up what it changes in `backups/<date>` first, and names any model the
 radio changed since, to copy into `sd-card/MODELS`. A new model
 change is a new script, run on `sd-card/` and added to the deploy.

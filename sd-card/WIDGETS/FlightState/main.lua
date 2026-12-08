@@ -1,7 +1,7 @@
 local ____exports = {}
 local name = "FlightState"
 --- How the heli is set to fly, beside the flight mode the top bar shows (FMStatus): the gyro on SC and the throttle hold
--- on SF, as two lights. While SH is held down (the rescue), the zone turns red and says RESCUE.
+-- on SB, as two lights. While SH is held down (the rescue), the zone turns red and says RESCUE.
 local options = {{"GyroSource", SOURCE, 1}, {"HoldSource", SOURCE, 1}}
 local function create(zone, options)
     return {zone = zone, options = options}
@@ -74,7 +74,7 @@ local function draw(widget, width, height)
         return
     end
     local gyro = getValue(widget.options.GyroSource or "sc") >= 1024
-    local hold = getValue(widget.options.HoldSource or "sf") ~= -1024
+    local hold = getValue(widget.options.HoldSource or "sb") ~= -1024
     local gap = 8
     local lightWidth = math.floor((width - 12 - gap) / 2)
     local lightHeight = math.min(44, height - 12)

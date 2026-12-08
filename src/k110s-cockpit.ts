@@ -3,8 +3,8 @@ const name = 'K110Cockpit';
 /**
  * The K110S's whole screen (480 × 227, under the top bar), laid out exactly as the M2 EVO's Cockpit so nothing moves
  * when switching models: each place shows the same thing, or the K110S's nearest one, as it has no telemetry.
- * - The warning lights in the Cockpit's slots: SAFE (green) or ARMED (SA down), THR ON or OFF (SF), LEVEL (SC down,
- *   6G self-level), RESCUE while SH is held (k110s_rescue.py: 6G, then a climb), TELE always dark (it has no
+ * - The warning lights in the Cockpit's slots: SAFE (green) or ARMED (SF down), THR ON or OFF (SB), LOW RATE (SC middle,
+ *   practice rates) or LEVEL (SC down, 6G on them), RESCUE while SH is held (k110s_rescue.py: 6G, then a climb), TELE always dark (it has no
  *   telemetry), LOW BATT once the Pack timer has under 30 s left; "battery 50 %" and two buzzes once it is past half;
  *   the panel turns dark red while the motor can spin.
  * - The throttle as a quadrant: a detent per idle up (LOW, IU2, IU3, at the throttle each gives at mid stick, from the
@@ -79,7 +79,7 @@ type View = {
   /** The practice rates' share of the cyclic, %, while they are on (0 when the model does not say). */
   practiceRate: number;
   /**
-   * The arming switch as drawn, moving towards what SA and SF say (swing): its guard from closed (0) to open (1), its
+   * The arming switch as drawn, moving towards what SF and SB say (swing): its guard from closed (0) to open (1), its
    * lever from down (-1) to up (1), and when they last moved (getTime, -1 before the first look).
    */
   guard: number;
@@ -184,8 +184,8 @@ function clock(seconds: number): string {
 /** Works out what the screen shows now, once, for the objects to read. */
 function look(widget: Widget): void {
   const view = widget.view;
-  const armed = getValue('sa') === 1024;
-  view.hold = getValue('sf') !== -1024;
+  const armed = getValue('sf') === 1024;
+  view.hold = getValue('sb') !== -1024;
   const mode = getValue('se');
   view.idle = mode <= -512 ? 1 : mode >= 512 ? 3 : 2;
   view.motorOff = view.hold || !armed;
@@ -223,9 +223,9 @@ function look(widget: Widget): void {
   if (armed) set(0, 'ARMED', true, AMBER);
   else set(0, 'SAFE', true, 0x4fd18b);
   set(1, view.hold ? 'THR OFF' : 'THR ON', !view.hold, AMBER);
-  // LEVEL lights for 6G on SC, and for the rescue's 6G too.
+  // LOW RATE lights while the practice rates fly (SC middle), LEVEL in 6G on them (SC down).
   const rescue = getValue('sh') > 0;
-  set(2, 'LEVEL', getValue('sc') >= 1024 || rescue, 0x3b75a9, 0xffffff);
+  set(2, getValue('sc') >= 1024 ? 'LEVEL' : 'LOW RATE', view.practice, 0x3b75a9, 0xffffff);
   set(3, 'RESCUE', rescue, 0x8a1c20, 0xffffff);
   set(4, 'LOW BATT', view.left < LOW_TIME, RED);
   set(5, 'TELE', false, 0x8a1c20, 0xffffff);
@@ -247,7 +247,7 @@ function lineHeight(font: number): number {
 }
 
 /**
- * Moves the arming switch as drawn towards what SA and SF say, by the time since the last look: the guard open while
+ * Moves the arming switch as drawn towards what SF and SB say, by the time since the last look: the guard open while
  * armed, the lever up while the throttle is on. At once on the first look, or after a gap (the screen hidden): it
  * opens as things are, not replaying a move.
  */
@@ -267,7 +267,7 @@ function swing(view: View, armed: boolean): void {
 }
 
 /**
- * Arming (SA) and the throttle (SF) as one guarded toggle switch, as on an aircraft's switch panel, in its box across
+ * Arming (SF) and the throttle (SB) as one guarded toggle switch, as on an aircraft's switch panel, in its box across
  * the top left, the box lit as a warning light: green SAFE, amber ARMED, red THR ON (the motor can spin). On a black
  * plate, a chrome bat lever on its nut, up ON (throttle on), down OFF; the red guard closed over it while SAFE (its
  * hinge bar and pivots on top, a ridge down its middle), flipped up off it once ARMED; disarmed with the throttle on,
