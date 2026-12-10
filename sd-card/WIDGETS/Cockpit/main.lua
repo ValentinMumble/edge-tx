@@ -49,6 +49,15 @@ function output(index)
     return (____opt_0 and ____opt_0.revert) == 1 and -value or value
 end
 function button()
+    do
+        local index = 1
+        while index <= 6 do
+            if getValue("SW" .. tostring(index)) > 0 then
+                return index
+            end
+            index = index + 1
+        end
+    end
     return clamp(
         math.floor((getValue("6pos") + 1024) / 409.6 + 0.5) + 1,
         1,

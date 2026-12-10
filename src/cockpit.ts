@@ -191,9 +191,15 @@ const ease = (share: number) => share * share * (3 - 2 * share);
 const toward = (from: number, to: number, step: number) =>
   from < to ? math.min(to, from + step) : math.max(to, from - step);
 
-/** The 6-position button pressed (1 to 6): the buttons read -1024 to 1024 in six steps. */
+/**
+ * The pack button pressed, 1 to 6: on the GX10 the one of SW1 to SW6 that is on (one group, one always on), on the
+ * TX16S its 6-position buttons ("6pos" in Lua, "P2" in its logs, -1024 to 1024 in six steps). Each radio reads the
+ * other's names as 0.
+ */
 function button(): number {
-  // EdgeTX 2.12.5 names the TX16S's buttons "6pos" in Lua ("P2" in its logs), exactly.
+  for (let index = 1; index <= 6; index += 1) {
+    if (getValue(`SW${index}`) > 0) return index;
+  }
   return clamp(math.floor((getValue('6pos') + 1024) / 409.6 + 0.5) + 1, 1, 6);
 }
 

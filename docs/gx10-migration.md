@@ -7,7 +7,8 @@ TX16S) and bought on 7 December 2026.
 ## The radio: the standard GX10
 
 The standard GX10 ($129.99 at RadioMaster, €141.59 at Rotorama, shipping from 9 Dec 2026), not the MAX ($40 more, AG01
-Mini gimbals). Its sticks are X4-V2 Hall gimbals, smaller than the TX16S's AG01: calibrate them on arrival, and expect
+Mini gimbals). EdgeTX runs it from 3.0 only (v3.0.0-rc1, 29 Nov 2026; the 2.12 line, 2.12.6 included, has no GX10):
+3.0 reads the TX16S's 2.12 model files as they are (it only added keys), and its Lua API is the same for the widgets. Its sticks are X4-V2 Hall gimbals, smaller than the TX16S's AG01: calibrate them on arrival, and expect
 the rates and expo to feel different at first (check them on the sim before a flight). It takes 2 × 18650 cells (not
 included), charged over USB-C. The screen is a 2.8" colour touchscreen, 320 × 240. Its STM32 H7 makes menus and Lua
 widgets quicker than the TX16S's F4; the link speed stays the same, set by FrSky X2 and S-FHSS.
@@ -92,14 +93,14 @@ Both radios run EdgeTX 2.12 with the same Lua API, and the GX10 has a vibration 
 | The K110S's log (L8)              | None   | Since 2 Dec it runs while not disarmed (L5, read from SA): it follows the arming move |
 | Sim switches (CH10, CH11)         | Done   | Arming (SF) on CH10, hold (SB) on CH11; Flightdown's sim takes either era's mixes      |
 | K110S Low RPM                     | None   | On SE's IU1 since `k110s_iu1_low.py`: SB was free for hold                            |
-| Calibration marks on SB           | Small  | Flightdown marks SB-down stretches: move them to SD (momentary on top), read SD there |
+| Calibration marks on SB           | Done   | Flightdown reads them from SD (momentary, on top) on the GX10's logs                  |
 | Practice rates                    | Done   | On SC with the self-level since 7 Dec (`practice_on_sc.py`): up full, middle, down    |
-| Switch reads in Flightdown        | Medium | Practice (SG), marks (SB), the sim's radio feed, the Radio tab: map names per radio   |
-| The link                          | Small  | Internal module off, Multi FrSky X2 LBT (EU) on the external module                   |
-| Pack buttons (`6pos`, P2 in logs) | Medium | SW1 to SW6 as one group: widgets, logs and Flightdown's log import read them          |
-| Cockpit and K110Cockpit widgets   | Done   | A compact panel on a 320-wide zone (`COMPACT`); they still read `sa` and `6pos`       |
+| Switch reads in Flightdown        | Done   | Practice on SC, marks on SD, the sim's feed, the Radio tab: names by radio (10 Dec)    |
+| The link                          | Done   | `gx10_model.py`: internal module off, the 4-in-1 on the external module               |
+| Pack buttons (`6pos`, P2 in logs) | Done   | SW1 to SW6 one group (`gx10_model.py`), read by the widgets and Flightdown            |
+| Cockpit and K110Cockpit widgets   | Done   | A compact panel on a 320-wide zone (`COMPACT`); the pack from SW1 to SW6, else `6pos` |
 | Other widgets, top bar            | Check  | They size to their zone, but the top bar is narrower: Timers and FMStatus may not fit |
-| Deploy                            | Small  | The GX10's drive (512 MB inside, an SD card turns it off); never copy `radio.yml`     |
+| Deploy                            | Done   | `deploy.sh /Volumes/<drive>`: a first install on a new GX10; never copies `radio.yml` |
 | Flightdown's Radio tab            | Done   | TX16S or GX10 picked there, the sim's screen too (`radios.ts`)                        |
 
 ## Checklist
@@ -109,33 +110,40 @@ Before buying:
 - [x] Find out what is in the M2 EVO: an R-XSR and a Juice Gauge.
 - [x] Check the IRX4 Lite works in the GX10: very likely, only its fit is unproven (see above).
 - [x] Check a Nano 4-in-1 is in stock: the RM 4IN1 is not, the IRX4 Lite is (STASRC on eBay.fr, see above).
-- [ ] Buy the IRX4 Lite. Ordered from Banggood on 4 Dec 2026 (order 117021781, €40.70), but it has no stock and keeps
-      moving the ship date (now "before 16 Jan 2027"), and its next batch has a different chip ("ARM"): cancel it while it
-      is still unshipped and buy from STASRC instead.
+- [x] Buy the IRX4 Lite: on eBay.fr on 8 Dec 2026 (€62.76 delivered), sent from Shenzhen on 9 Dec, expected 21 to 30 Dec.
+      The Banggood order of 4 Dec (117021781, €40.70, no stock, an "ARM" batch next) is cancelled.
 - [x] Buy the standard GX10 (X4-V2 Hall gimbals; not the MAX), on 7 Dec 2026; two 18650 cells and the 4-in-1 still to get.
 
 In this repo and Flightdown, before it arrives:
 
 - [x] The Cockpit and K110Cockpit drawn again for the GX10: a compact panel when the zone is 320 wide (7 Dec).
 - [x] Practice rates on SC with the self-level (`practice_on_sc.py`, 7 Dec): no SW button needed for them.
-- [ ] Deploy `practice_on_sc.py` to the GX10 (the TX16S flew its last on 8 Dec 2026 without it), then make Flightdown
-      read practice rates from SC (not SG up) on the GX10's logs (`onPractice` in `src/model/flying.ts`, the Radio
-      tab's roles and the sim's feed).
+- [x] Flightdown reads the practice rates from SC (middle or down) on the GX10's logs (`onPractice` in
+      `src/model/flying.ts`), the Radio tab's roles and the sim's feed and legend too (10 Dec). `practice_on_sc.py` goes
+      on the radio with the first deploy (the TX16S flew its last on 8 Dec 2026 without it).
 - [x] Throttle hold on SB (left), arming on SF, in the models, widgets and Flightdown (`gx10_switches.py`, 8 Dec).
-- [ ] The widgets reading the GX10's pack buttons: the pack picked with SW1 to SW6; the other widgets
-      checked at the GX10's zone sizes and in its narrower top bar (five 56 px slots), in Flightdown's Radio tab.
-- [ ] Model scripts for the GX10: the link on the external module, SW1 to SW6
-      as a group, the K110S's Low RPM and both practice rates on SW buttons; `six_pos.py` and the TX16S top bar zones
-      left out of its deploy.
-- [ ] `deploy.sh` pointed at the GX10's drive.
-- [ ] Flightdown: switch names per radio (TX16S names kept for the old logs): the pack from SW1 to SW6 (P2),
-      calibration marks (SB to SD), the sim's radio feed. (The GX10's screen is in the Radio tab and the sim since 7 Dec.)
-- [ ] Check how EdgeTX logs SW1 to SW6 (one column per button or one for the group) before writing the import.
+- [x] The Pack, Cockpit and K110Cockpit widgets read the pack from SW1 to SW6 (the one on), else from the TX16S's
+      `6pos` (10 Dec): each radio reads the other's names as 0.
+- [ ] The other widgets checked at the GX10's zone sizes and in its five-slot top bar, in Flightdown's Radio tab.
+- [x] `gx10_model.py` (10 Dec, run on `sd-card/`): the GX10's own ELRS module off and the 4-in-1 in the back bay (slot 1)
+      with the TX16S's settings (FrSky X2 LBT for the M2 EVO, S-FHSS with Freq tune 34 for the K110S); SW1 to SW6 one
+      group, one always on, each kept from one start to the next, unnamed (so the logs call them SW1 to SW6); S1 renamed
+      SL1, as the GX10's model files name it; the top bar's sixth widget (Date Time) dropped, five fit. The Low RPM and
+      the practice rates need no SW buttons (SE and SC).
+- [x] `deploy.sh /Volumes/<the GX10's drive>`: on a radio with no M2 EVO it first copies the two models, their
+      pictures, the sounds they play and mAhRe's sounds (never `radio.yml`); the TX16S-only scripts are skipped once the
+      models are on the GX10's switches. Tried on a pretend new drive (10 Dec).
+- [x] Flightdown: the pack from SW1 to SW6 in the GX10's logs, S1 from SL1, calibration marks on SD, the sim's radio
+      feed (SC's three positions, SW1 to SW6) and the Radio tab (SW1 to SW6 follow its 6-position control; a GX10 model
+      file's SL1 read as S1). (The GX10's screen is in the Radio tab and the sim since 7 Dec.)
+- [x] How EdgeTX 3.0 logs SW1 to SW6: one column each, named SW1 to SW6 (unnamed switches), -1 off and 1 on, read from
+      its source (`logs.cpp`). Check it on the first real log.
 
 When the radio arrives:
 
-- [ ] Update it to EdgeTX 2.12.5 (as the TX16S) or later, fit the 4-in-1 and update its Multi firmware.
-- [ ] Deploy, then set SW1 to SW6 as one group, one always on.
+- [ ] Check it runs EdgeTX 3.0 (v3.0.0-rc1 or later; the GX10 needs it), fit the 4-in-1 and update its Multi firmware.
+- [ ] Deploy (`scripts/deploy.sh /Volumes/<its drive>`), then check SW1 to SW6 pick the pack (one always on) and the
+      4-in-1 is the module in use (Model settings, External RF).
 - [ ] Bind the M2 EVO: the R-XSR's button held while the pack goes in, then bind from the radio; its blue LED steady
       (SBUS mode).
 - [ ] Bind the K110S on Futaba S-FHSS: radio on, pack in, then the button on the heli's board (its light goes off; the

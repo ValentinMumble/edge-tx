@@ -50,11 +50,27 @@ local function __TS__SparseArraySpread(sparseArray)
 end
 -- End of Lua Library inline imports
 local ____exports = {}
-local output, clock, look, at, lineHeight, swing, armSwitch, label, dial, curveXs, curveAt, readShapes, moved, objects, update, practiceRate, MODES, PACKS, PACK_MAH, LOW_TIME, rgb, INK, MUTED, DIM, LABEL, DIGITS, GREEN, BLUE, AMBER, RED, UNLIT, EDGE, DARK_INK, TOP, BOTTOM, TILE_X, TILE_Y, TILE_W, TILE_H, TILE_STEP, clamp, GUARD_SWING, GUARD_TURN, GUARD_LONG, HINGE, LEVER_FLIP, LEVER_LONG, NUT, ease, toward, round, PLOT_X, PLOT_Y, PLOT_H, plotAt, percentOf, COMPACT, COMPACT_W, COMPACT_H, COMPACT_UNDER
+local output, button, clock, look, at, lineHeight, swing, armSwitch, label, dial, curveXs, curveAt, readShapes, moved, objects, update, practiceRate, MODES, PACKS, PACK_MAH, LOW_TIME, rgb, INK, MUTED, DIM, LABEL, DIGITS, GREEN, BLUE, AMBER, RED, UNLIT, EDGE, DARK_INK, TOP, BOTTOM, TILE_X, TILE_Y, TILE_W, TILE_H, TILE_STEP, clamp, GUARD_SWING, GUARD_TURN, GUARD_LONG, HINGE, LEVER_FLIP, LEVER_LONG, NUT, ease, toward, round, PLOT_X, PLOT_Y, PLOT_H, plotAt, percentOf, COMPACT, COMPACT_W, COMPACT_H, COMPACT_UNDER
 function output(index)
     local value = getOutputValue(index)
     local ____opt_0 = model.getOutput(index)
     return (____opt_0 and ____opt_0.revert) == 1 and -value or value
+end
+function button()
+    do
+        local index = 1
+        while index <= 6 do
+            if getValue("SW" .. tostring(index)) > 0 then
+                return index
+            end
+            index = index + 1
+        end
+    end
+    return clamp(
+        math.floor((getValue("6pos") + 1024) / 409.6 + 0.5) + 1,
+        1,
+        6
+    )
 end
 function clock(seconds)
     local whole = math.floor(math.abs(seconds))
@@ -86,11 +102,7 @@ function look(widget)
     local pack = model.getTimer(0)
     view.start = (pack and pack.start or 0) > 0 and (pack and pack.start) or 240
     view.left = pack and pack.value or view.start
-    view.button = clamp(
-        math.floor((getValue("6pos") + 1024) / 409.6 + 0.5) + 1,
-        1,
-        6
-    )
+    view.button = button()
     view.rate = view.live and clamp(
         (getOutputValue(8) + 1024) / 2048,
         0,

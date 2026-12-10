@@ -152,6 +152,18 @@ function output(index: number): number {
 const clamp = (value: number, low: number, high: number) => math.max(low, math.min(high, value));
 
 /**
+ * The pack button pressed, 1 to 6: on the GX10 the one of SW1 to SW6 that is on (one group, one always on), on the
+ * TX16S its 6-position buttons ("6pos" in Lua, "P2" in its logs, -1024 to 1024 in six steps). Each radio reads the
+ * other's names as 0.
+ */
+function button(): number {
+  for (let index = 1; index <= 6; index += 1) {
+    if (getValue(`SW${index}`) > 0) return index;
+  }
+  return clamp(math.floor((getValue('6pos') + 1024) / 409.6 + 0.5) + 1, 1, 6);
+}
+
+/**
  * The arming switch's moves (swing, armSwitch): the guard swings open or shut in GUARD_SWING s, turning GUARD_TURN
  * radians on its hinge (y HINGE), GUARD_LONG px long; the lever flips in LEVER_FLIP s, its ball LEVER_LONG px from the
  * nut's centre (y NUT).
@@ -205,8 +217,7 @@ function look(widget: Widget): void {
   const pack = model.getTimer(0);
   view.start = (pack?.start ?? 0) > 0 ? (pack?.start as number) : 240;
   view.left = pack?.value ?? view.start;
-  // EdgeTX 2.12.5 names the TX16S's buttons "6pos" in Lua ("P2" in its logs), exactly.
-  view.button = clamp(math.floor((getValue('6pos') + 1024) / 409.6 + 0.5) + 1, 1, 6);
+  view.button = button();
   // The Pack timer counts relative to CH9 (THR_REL): from nothing at -100 % to a second a second at 100 %, only while
   // the motor may run (its switch, !L10). The radio reads CH9 after its reversal, as getOutputValue gives it.
   view.rate = view.live ? clamp((getOutputValue(8) + 1024) / 2048, 0, 1) : 0;

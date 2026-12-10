@@ -11,28 +11,56 @@
 # - the GX10's switches (gx10_switches.py): throttle hold on SB, arming on SF;
 # - the widgets built from src/ (widgets.json says which folder each goes in) and the edited mAhRe, from the repo's
 #   card, with their pictures (`npm run build` puts the built ones there, and the cockpits' panel pictures).
+# - the GX10's models (gx10_model.py): the 4-in-1 in the back bay, SW1 to SW6 the pack buttons, S1 named SL1;
+# - on a radio with no M2 EVO yet (a new GX10), a first install: the repo's two models, their pictures, the sounds they
+#   play and the mAhRe widget's sounds, before the rest; the radio's own settings (RADIO/radio.yml) are never copied.
 # Backs up the models, the radio settings, the widgets and the picture it replaces first, in backups/<today>, and lists
 # at the end any model that still differs from the repo's: changed on the radio since, to bring into the repo.
+# Usage: deploy.sh [<the radio's drive>], "/Volumes/NO NAME" when not given (the TX16S's card).
 set -euo pipefail
-card="/Volumes/NO NAME"
+card="${1:-/Volumes/NO NAME}"
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/.." && pwd)"
 backup="$repo/backups/$(date +%F)"
-test -f "$card/MODELS/model20.yml" || { echo "The radio's card is not mounted at $card"; exit 1; }
-grep -q '   name: "M2 EVO"' "$card/MODELS/model20.yml" || { echo "model20.yml is not the M2 EVO"; exit 1; }
+test -f "$card/RADIO/radio.yml" || { echo "No radio drive at $card: give its folder, deploy.sh /Volumes/<name>"; exit 1; }
+first=""
+if [ -f "$card/MODELS/model20.yml" ]; then
+  grep -q '   name: "M2 EVO"' "$card/MODELS/model20.yml" || { echo "model20.yml is not the M2 EVO"; exit 1; }
+else
+  first="yes"
+  test ! -e "$card/MODELS/model21.yml" || { echo "model21.yml is there but not model20.yml: not touched"; exit 1; }
+fi
 test ! -e "$backup/MODELS" || { echo "A backup is already in $backup: move it away first"; exit 1; }
 
 folders="$(python3 -I -c 'import json, sys; print(" ".join(json.load(open(sys.argv[1])).values()))' "$repo/widgets.json") mAhRe"
 mkdir -p "$backup"
 cp -R "$card/MODELS" "$card/RADIO" "$backup/"
-mkdir -p "$backup/THEMES/FM2M_Concrete"
-cp "$card/THEMES/FM2M_Concrete/theme.yml" "$backup/THEMES/FM2M_Concrete/theme.yml"
+if [ -f "$card/THEMES/FM2M_Concrete/theme.yml" ]; then
+  mkdir -p "$backup/THEMES/FM2M_Concrete"
+  cp "$card/THEMES/FM2M_Concrete/theme.yml" "$backup/THEMES/FM2M_Concrete/theme.yml"
+fi
 for folder in $folders; do
   if [ -f "$card/WIDGETS/$folder/main.lua" ]; then
     mkdir -p "$backup/WIDGETS/$folder"
     cp "$card/WIDGETS/$folder/main.lua" "$backup/WIDGETS/$folder/main.lua"
   fi
 done
+
+# A first install: the repo's models as they are (already on the GX10's switches), their pictures, the sounds their
+# special functions play ("thrcut,1,1x") and the mAhRe widget whole, sounds included (the loop below copies only code
+# and pictures).
+if [ -n "$first" ]; then
+  mkdir -p "$card/MODELS" "$card/IMAGES" "$card/SOUNDS/en" "$card/WIDGETS"
+  cp -X "$repo"/sd-card/MODELS/model20.yml "$repo"/sd-card/MODELS/model21.yml "$card/MODELS/"
+  cp -X "$repo/sd-card/MODELS/M2_EVO.txt" "$repo/sd-card/MODELS/K110S.txt" "$card/MODELS/"
+  cp -X "$repo/sd-card/IMAGES/M2_EVO_o.png" "$repo/sd-card/IMAGES/K110S.png" "$card/IMAGES/"
+  for sound in $(sed -n 's/^      def: "\([a-z][a-z0-9-]*\),[0-9],.*/\1/p' "$card"/MODELS/model2[01].yml | sort -u); do
+    if [ -f "$repo/sd-card/SOUNDS/en/$sound.wav" ]; then cp -X "$repo/sd-card/SOUNDS/en/$sound.wav" "$card/SOUNDS/en/"; fi
+  done
+  rm -rf "$card/WIDGETS/mAhRe"
+  cp -R -X "$repo/sd-card/WIDGETS/mAhRe" "$card/WIDGETS/"
+  echo "First install: the M2 EVO and the K110S copied, with their pictures and sounds"
+fi
 
 # The TX16S-era model scripts, run only while the models are still on its switches: once gx10_switches.py has moved
 # them (hold on SB, arming on SF), they no longer find what they look for.
@@ -96,6 +124,7 @@ else
   python3 -I "$here/practice_on_sc.py" "$card"
 fi
 python3 -I "$here/gx10_switches.py" "$card" "$backup"
+python3 -I "$here/gx10_model.py" "$card" "$backup"
 
 for folder in $folders; do
   mkdir -p "$card/WIDGETS/$folder"

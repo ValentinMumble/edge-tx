@@ -52,7 +52,7 @@ out of git (`backups/`, `update-2.12.5/`).
   blinking), the arming (SF) and hold (SB) switches as two lights, the model's picture, and its main rotor seen from above in the
   state's colours: still when safe, spooling up when live (a blur and the rotor disc show as it gains speed), coasting
   down after a cut. Red with RESCUE, its border blinking fast, while SH (the rescue) is held.
-- **Pack:** the pack in the heli, picked with the 6-position buttons (its names and sizes at the top of `src/pack.ts`),
+- **Pack:** the pack in the heli, picked with the 6-position buttons (SW1 to SW6 on the GX10; its names and sizes at the top of `src/pack.ts`),
   volts a cell now and the lowest, % left from the mAh used, and the last minute of volts a cell as a line.
 - **FlyTimer:** time in the air on this pack, counted only while it draws over 2 A, towards a time to land at.
 - **Power:** amps on a round dial with the peak, and watts.
@@ -113,8 +113,12 @@ rates on SC with the self-level (SC up full rates, middle practice rates, down s
 pitch where it is (-3° to +8°, 25 % gentler since 25 Nov 2026, `practice_pitch_gentler.py`; Low RPM keeping its own), "low rates" said, the whole cockpit dark blue, a blue frame and PRACTICE with its rate (the Prac lines' weight) and the LOW RATE light on the cockpits
 (`practice_rates.py`), and the K110S's Low RPM pitch hovering at mid stick, 30 % gentler (`k110s_low_pitch.py`). Last,
 both models onto the GX10's switches (`gx10_switches.py`): throttle hold on SB, the left toggle (its middle holds too),
-arming on SF (SA springs back there); once a card has them, the older model scripts are skipped. Then it copies the
-built widgets and mAhRe from `sd-card/`. It backs up what it changes in `backups/<date>` first, and names any model the
+arming on SF (SA springs back there); once a card has them, the older model scripts are skipped. Then the GX10's
+models for EdgeTX 3.0 (`gx10_model.py`): the GX10's own ELRS module off and the 4-in-1 in its back bay sending FrSky X2
+or S-FHSS as before, SW1 to SW6 the pack buttons (one group, one always on), S1 named SL1 (a slider there), and five
+top bar widgets. Then it copies the built widgets and mAhRe from `sd-card/`. On a radio with no M2 EVO yet (a new
+GX10) it first copies the two models, their pictures, the sounds they play and mAhRe's sounds, never the radio's own
+settings: `scripts/deploy.sh /Volumes/<its drive>` (the TX16S's `/Volumes/NO NAME` when not given). It backs up what it changes in `backups/<date>` first, and names any model the
 radio changed since, to copy into `sd-card/MODELS`. A new model
 change is a new script, run on `sd-card/` and added to the deploy.
 

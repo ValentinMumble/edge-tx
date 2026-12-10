@@ -864,6 +864,8 @@ potsWarnMode: WARN_OFF
 jitterFilter: GLOBAL
 moduleData: 
    0:
+      type: TYPE_NONE
+   1:
       type: TYPE_MULTIMODULE
       antennaMode: MODE_PER_MODEL
       subType: 21,0
@@ -971,14 +973,6 @@ topbarData:
                   type: Color
                   value: 
                      color: 0x48AC50
-      5:
-         widgetName: "Date Time"
-         widgetData: 
-            options: 
-               0:
-                  type: Color
-                  value: 
-                     color: COLIDX1
 topbarWidgetWidth: 
    0:
       val: 1
@@ -990,10 +984,108 @@ topbarWidgetWidth:
       val: 1
    4:
       val: 1
-   5:
-      val: 1
 view: 0
 modelRegistrationID: " 118G0P-"
+customSwitches: 
+   SW1: 
+      type: 2POS
+      group: 1
+      start: START_PREVIOUS
+      state: 1
+      name: ""
+      onColorLuaOverride: OFF
+      offColorLuaOverride: OFF
+      onColor: 
+         r: 255
+         g: 255
+         b: 255
+      offColor: 
+         r: 24
+         g: 24
+         b: 24
+   SW2: 
+      type: 2POS
+      group: 1
+      start: START_PREVIOUS
+      state: 0
+      name: ""
+      onColorLuaOverride: OFF
+      offColorLuaOverride: OFF
+      onColor: 
+         r: 255
+         g: 255
+         b: 255
+      offColor: 
+         r: 24
+         g: 24
+         b: 24
+   SW3: 
+      type: 2POS
+      group: 1
+      start: START_PREVIOUS
+      state: 0
+      name: ""
+      onColorLuaOverride: OFF
+      offColorLuaOverride: OFF
+      onColor: 
+         r: 255
+         g: 255
+         b: 255
+      offColor: 
+         r: 24
+         g: 24
+         b: 24
+   SW4: 
+      type: 2POS
+      group: 1
+      start: START_PREVIOUS
+      state: 0
+      name: ""
+      onColorLuaOverride: OFF
+      offColorLuaOverride: OFF
+      onColor: 
+         r: 255
+         g: 255
+         b: 255
+      offColor: 
+         r: 24
+         g: 24
+         b: 24
+   SW5: 
+      type: 2POS
+      group: 1
+      start: START_PREVIOUS
+      state: 0
+      name: ""
+      onColorLuaOverride: OFF
+      offColorLuaOverride: OFF
+      onColor: 
+         r: 255
+         g: 255
+         b: 255
+      offColor: 
+         r: 24
+         g: 24
+         b: 24
+   SW6: 
+      type: 2POS
+      group: 1
+      start: START_PREVIOUS
+      state: 0
+      name: ""
+      onColorLuaOverride: OFF
+      offColorLuaOverride: OFF
+      onColor: 
+         r: 255
+         g: 255
+         b: 255
+      offColor: 
+         r: 24
+         g: 24
+         b: 24
+cfsGroupOn: 
+   1: 
+      v: 1
 usbJoystickExtMode: 0
 usbJoystickIfMode: JOYSTICK
 usbJoystickCircularCut: 0

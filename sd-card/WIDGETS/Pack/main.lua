@@ -32,15 +32,29 @@ local function create(zone)
 end
 local function update()
 end
---- The 6-position button pressed: 1 to 6.
-local function slot()
-    local value = getValue("6pos")
+local function clamp(value, low, high)
     return math.max(
+        low,
+        math.min(high, value)
+    )
+end
+--- The pack button pressed, 1 to 6: on the GX10 the one of SW1 to SW6 that is on (one group, one always on), on the
+-- TX16S its 6-position buttons ("6pos" in Lua, "P2" in its logs, -1024 to 1024 in six steps). Each radio reads the
+-- other's names as 0.
+local function slot()
+    do
+        local index = 1
+        while index <= 6 do
+            if getValue("SW" .. tostring(index)) > 0 then
+                return index
+            end
+            index = index + 1
+        end
+    end
+    return clamp(
+        math.floor((getValue("6pos") + 1024) / 409.6 + 0.5) + 1,
         1,
-        math.min(
-            6,
-            math.floor((value + 1024) / 409.6 + 0.5) + 1
-        )
+        6
     )
 end
 local function cellColor(volts)
