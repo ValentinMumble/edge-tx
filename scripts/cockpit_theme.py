@@ -1,5 +1,6 @@
 """Gives the radio a dark top bar with readable menus: a theme of its own, "Cockpit", selected in place of FM2M Concrete
-(which stays on the card as it was, to go back to in Radio Setup, Themes).
+(the TX16S) or EdgeTX Default (a new GX10), which stay on the card to go back to in Radio Setup, Themes. Another theme
+picked on the radio is left selected.
 
 EdgeTX draws the top bar in the theme's SECONDARY1 with PRIMARY2 text, and every menu row, field and button the other
 way round: PRIMARY2 with SECONDARY1 text. Concrete is a light grey bar with dark text, so its menus are dark with light
@@ -10,7 +11,7 @@ the top bar (a muted orange, 4.3:1 with the light text), a value being
 edited (dark red), a row that is on, a sensor receiving data say (dark green, Concrete's was light grey under light
 text).
 
-Writes THEMES/Cockpit (Concrete's logo, the new colours), and selects it in radio.yml (whose checksum the radio
+Writes THEMES/Cockpit (Concrete's logo, from the repo's card, and the new colours), and selects it in radio.yml (whose checksum the radio
 checks, computed again as six_pos.py does), and in THEMES/selectedtheme.txt where an older card has one. Skips what is
 done already. Backs up radio.yml first.
 Usage: cockpit_theme.py <card folder> [<backup folder>]"""
@@ -52,9 +53,9 @@ if not theme.exists() or theme.read_bytes() != wanted:
     theme.write_bytes(wanted)
     changed.append('THEMES/Cockpit/theme.yml written')
 logo = folder / 'logo.png'
-concrete_logo = THEMES / 'FM2M_Concrete' / 'logo.png'
-if not logo.exists() and concrete_logo.exists():
-    shutil.copyfile(concrete_logo, logo)
+repo_logo = Path(__file__).resolve().parent.parent / 'sd-card' / 'THEMES' / 'Cockpit' / 'logo.png'
+if not logo.exists():
+    shutil.copyfile(repo_logo, logo)
     changed.append('THEMES/Cockpit/logo.png: Concrete\'s')
 
 # An older card names it in THEMES/selectedtheme.txt too; EdgeTX 2.12 keeps it in radio.yml only.
@@ -67,10 +68,11 @@ radio = card / 'RADIO' / 'radio.yml'
 raw = radio.read_bytes()
 data = raw.replace(b'\r\n', b'\n')
 newline = b'\r\n' if b'\r\n' in raw else b'\n'
-old = b'selectedTheme: "FM2M Concrete"\n'
-if old in data:
+stock = [line for line in (b'selectedTheme: "FM2M Concrete"\n', b'selectedTheme: "EdgeTX Default"\n') if line in data]
+if stock:
+    old = stock[0]
     assert data.count(old) == 1
-    if backup:
+    if backup and not (backup / 'RADIO' / radio.name).exists():
         (backup / 'RADIO').mkdir(parents=True, exist_ok=True)
         shutil.copy2(radio, backup / 'RADIO' / radio.name)
     data = data.replace(old, b'selectedTheme: "Cockpit"\n').replace(b'\n', newline)
@@ -79,7 +81,7 @@ if old in data:
     ending = first[len(first.rstrip(b'\r')):]
     radio.write_bytes(f'checksum: {binascii.crc_hqx(rest, 0xFFFF)}'.encode() + ending + b'\n' + rest)
     changed.append('radio.yml: the Cockpit theme selected')
-else:
-    assert b'selectedTheme: "Cockpit"\n' in data, 'radio.yml selects another theme'
+elif b'selectedTheme: "Cockpit"\n' not in data:
+    changed.append('radio.yml: another theme is selected, left as it is')
 
 print('\n'.join(changed) if changed else 'Nothing to change: the Cockpit theme is selected already')

@@ -42,13 +42,196 @@ local function __TS__SparseArraySpread(sparseArray)
 end
 -- End of Lua Library inline imports
 local ____exports = {}
-local output, button, pack, cells, fuelLeft, look, at, lineHeight, swing, armSwitch, label, dial, curveXs, curveAt, readCurves, moved, objects, update, practiceRate, PACKS, TELE_LIGHT, LOW_FUEL, ALARM_EVERY, rgb, INK, MUTED, DIM, LABEL, DIGITS, GREEN, BLUE, AMBER, RED, UNLIT, EDGE, TOP, BOTTOM, clamp, GUARD_SWING, GUARD_TURN, GUARD_LONG, HINGE, LEVER_FLIP, LEVER_LONG, NUT, ease, toward, PLOT_X, PLOT_Y, plotAt, COMPACT, COMPACT_W, COMPACT_H, COMPACT_UNDER
-function output(index)
+local lineHeight, swing, label, practiceRate, GUARD_SWING, LEVER_FLIP, toward
+function lineHeight(font)
+    return font == TINSIZE and 12 or (font == SMLSIZE and 17 or (font == BOLD and 20 or 21))
+end
+function swing(view, armed)
+    local now = getTime()
+    local guard = armed and 1 or 0
+    local lever = view.lights[2].on and 1 or -1
+    local seconds = (now - view.swung) / 100
+    if view.swung < 0 or seconds > 0.5 then
+        view.guard = guard
+        view.lever = lever
+    else
+        view.guard = toward(view.guard, guard, seconds / GUARD_SWING)
+        view.lever = toward(view.lever, lever, 2 * seconds / LEVER_FLIP)
+    end
+    view.swung = now
+end
+function label(x, y, text, font, color, align)
+    if align == nil then
+        align = 0
+    end
+    local object = {
+        type = "label",
+        x = x,
+        y = y - math.floor(lineHeight(font) / 2),
+        text = text,
+        font = font,
+        color = color
+    }
+    if align == CENTER then
+        local width = 2 * math.min(80, x, 480 - x)
+        object.x = x - width / 2
+        object.w = width
+        object.align = CENTER
+    elseif align == RIGHT then
+        local width = math.min(160, x)
+        object.x = x - width
+        object.w = width
+        object.align = RIGHT
+    end
+    return object
+end
+function practiceRate()
+    local lines = model.getInputsCount(0)
+    do
+        local line = 0
+        while line < lines do
+            local found = model.getInput(0, line)
+            if found ~= nil and found.name == "Prac" then
+                return found.weight
+            end
+            line = line + 1
+        end
+    end
+    return 0
+end
+local name = "Cockpit"
+--- The whole screen as a heli's instrument panel (480 × 227, under the top bar):
+-- - across the top: arming (SC) and the throttle (SE) as one guarded toggle in its box (the guard closed
+--   while SAFE, flipped up once ARMED, the lever up for THR ON, the box lit green, amber or red), then the warning lights:
+--   LOW RATE (SF middle, practice rates) or LEVEL (SF down, self-level on them),
+--   RESCUE (SH), LOW BATT (LOW VOLT while the low-cell alarm is on, NOT FULL when the pack was not full when plugged
+--   in), TELE (no telemetry, a green dot in its box while it comes in); the panel turns dark red while the motor
+--   can spin;
+-- - the throttle as a quadrant: a detent per idle up evenly up the gate, CUT at its foot guarded in hold, the lever at
+--   the motor output (CH3), what S1 adds to it on its knob; the pitch as a collective lever against a degree scale,
+--   at CH6;
+-- - the battery as a fuel gauge: the charge the pack had when plugged in (by its resting volts a cell) less the mAh
+--   used, against the size of the pack picked with the 6-position buttons (the mAh left under the %, the pack under
+--   the gauge), saying the % left every 10% and warning when a pack is not full (mAhRe's sounds), when a cell sags
+--   under 3.30 V for a while (the model's low-cell alarm, which waited for 5 s in a row, is off) and, with buzzes,
+--   when the pack runs low;
+-- - the model's data plate (picture, name, cells); the curves as the K110Cockpit draws them: the idle ups' flat
+--   throttle lines (FM1 to FM3, the governor's head speeds), the one SB picks lit green with what S1 adds, and over
+--   them the pitch curve flown in blue (the idle up's, CP1 to CP3, or the self-level one, CPL, while SF is down),
+--   a dot at the collective stick on the throttle and at the pitch sent, read from the model; volts a cell as a gauge;
+--   and the cyclic and the rudder: where the sticks are and what is sent, to check them. The timers (this pack's, the sortie's) are in the top bar
+--   (the Timers widget); this one starts the sortie's again each day.
+-- It is built from EdgeTX's LVGL objects (useLvgl): the radio keeps them on the screen and redraws only what changes,
+-- where a widget drawing with lcd calls redraws the whole screen 20 times a second. Everything that never moves is two
+-- pictures beside this file (scripts/cockpit-panel.mjs draws them at the positions used here); the rest are objects
+-- whose changing properties are functions, read again at each refresh from what refresh() works out once.
+local options = {{
+    "Idle1",
+    VALUE,
+    54,
+    0,
+    100
+}, {
+    "Idle2",
+    VALUE,
+    60,
+    0,
+    100
+}, {
+    "Idle3",
+    VALUE,
+    75,
+    0,
+    100
+}, {
+    "PitchRange",
+    VALUE,
+    12,
+    1,
+    20
+}}
+--- The packs by 6-position button, as the Pack widget and mAhRe have them.
+local PACKS = {
+    {name = "Gens Ace 3", mah = 750},
+    {name = "Gens Ace 4", mah = 750},
+    {name = "OMP 2", mah = 750},
+    {name = "Eachine 2", mah = 500},
+    {name = "Eachine 1", mah = 500},
+    {name = "None", mah = 750}
+}
+--- A new pack: its voltage back after none with the mAh count at 0 (see Session).
+local NEW_PACK_MAH = 5
+--- The warning light that is TELE, from 0.
+local TELE_LIGHT = 5
+--- Under this a cell is not full when plugged in (mAhRe's level), and the % left that lights LOW BATT.
+local FULL_CELL = 4
+local LOW_FUEL = 25
+--- The % left said with two buzzes: half the pack is gone.
+local HALF = 50
+--- The low-cell alarm, in place of the model's (L15, now off): a 3S pack pulled hard dips under 3.30 V a cell for a
+-- second or two at a time, too short for a switch that waits for 5 s in a row. So the seconds a cell spends under
+-- SAG_CELL while drawing LOAD amps or more add up, fading by SAG_FADE (a dip 20 s ago counts a tenth), and past
+-- SAG_SECONDS the radio says "low battery" and buzzes twice, again after ALARM_EVERY (tens of ms) if the pack still
+-- sags. On the logs of 12 and 13 Nov 2026 it goes off on 9 packs of 10, where the old alarm did on 4.
+local SAG_CELL = 3.3
+local LOAD = 2
+local SAG_FADE = 10
+local SAG_SECONDS = 2
+local ALARM_EVERY = 1500
+--- Long ago, for an alarm that has not gone off yet.
+local NEVER = -100000
+--- From this a cell counts as full at rest (89% in the table below, allowing for the voltage sensor's error).
+local FULL_START = 4.1
+local SOUNDS = "/WIDGETS/mAhRe/sounds/"
+--- Global variable 9 keeps the day timer 2 last started again: the sortie is today's motor time.
+local SORTIE_DAY = 8
+local function rgb(color)
+    return lcd.RGB(color)
+end
+local INK = rgb(15330543)
+local MUTED = rgb(10134445)
+local DIM = rgb(7041916)
+local LABEL = rgb(13225683)
+local DIGITS = rgb(8191922)
+local GREEN = rgb(5230987)
+--- The pitch curve and its dot, over the green throttle lines (as on the K110Cockpit).
+local BLUE = rgb(7124223)
+local AMBER = 16756768
+local RED = 16731471
+local UNLIT = rgb(5067351)
+local EDGE = rgb(3816768)
+--- The lever gates run from y 42 (top) to 198 (bottom), as in the panel picture.
+local TOP = 55
+local BOTTOM = 198
+--- A channel's output (from 0), the way its mixes make it: the radio gives it after the channel's reversal, and the
+-- M2 EVO reverses CH3 and CH6, so its motor at full would read cut.
+local function output(index)
     local value = getOutputValue(index)
     local ____opt_0 = model.getOutput(index)
     return (____opt_0 and ____opt_0.revert) == 1 and -value or value
 end
-function button()
+local function clamp(value, low, high)
+    return math.max(
+        low,
+        math.min(high, value)
+    )
+end
+GUARD_SWING = 0.3
+local GUARD_TURN = 108.5 * math.pi / 180
+local GUARD_LONG = 22
+local HINGE = 12
+LEVER_FLIP = 0.15
+local LEVER_LONG = 9
+local NUT = 23
+--- Slow in, slow out: a share of a move (0 to 1) as drawn.
+local function ease(share)
+    return share * share * (3 - 2 * share)
+end
+toward = function(from, to, step) return from < to and math.min(to, from + step) or math.max(to, from - step) end
+--- The pack button pressed, 1 to 6: on the GX10 the one of SW1 to SW6 that is on (one group, one always on), on the
+-- TX16S its 6-position buttons ("6pos" in Lua, "P2" in its logs, -1024 to 1024 in six steps). Each radio reads the
+-- other's names as 0.
+local function button()
     do
         local index = 1
         while index <= 6 do
@@ -64,26 +247,152 @@ function button()
         6
     )
 end
-function pack()
+local function pack()
     return PACKS[button()]
 end
-function cells()
+local function cells()
     local count = model.getGlobalVariable(5, 0)
     return count > 0 and count or 3
 end
-function fuelLeft(widget)
+--- A LiPo cell's charge (%) at rest by its voltage: the usual table, read between its points.
+local CHARGE = {
+    {3.3, 0},
+    {3.61, 5},
+    {3.69, 10},
+    {3.71, 15},
+    {3.73, 20},
+    {3.75, 25},
+    {3.77, 30},
+    {3.79, 35},
+    {3.8, 40},
+    {3.82, 45},
+    {3.84, 50},
+    {3.85, 55},
+    {3.87, 60},
+    {3.91, 65},
+    {3.95, 70},
+    {3.98, 75},
+    {4.02, 80},
+    {4.08, 85},
+    {4.11, 90},
+    {4.15, 95},
+    {4.2, 100}
+}
+local function chargeOf(cell)
+    if cell <= CHARGE[1][1] then
+        return 0
+    end
+    do
+        local index = 1
+        while index < #CHARGE do
+            local volts, percent = table.unpack(CHARGE[index + 1])
+            if cell <= volts then
+                local lowVolts, lowPercent = table.unpack(CHARGE[index])
+                return lowPercent + (cell - lowVolts) / (volts - lowVolts) * (percent - lowPercent)
+            end
+            index = index + 1
+        end
+    end
+    return 100
+end
+--- The % of the pack left: what it had when plugged in, less the mAh used since.
+local function fuelLeft(widget)
     return clamp(
         widget.startLeft - getValue("mAh") / pack().mah * 100,
         0,
         100
     )
 end
-function look(widget)
+--- Today as a day of the year (as Session counts it), to start the sortie again each day.
+local function today()
+    local now = getDateTime()
+    local days = {
+        0,
+        31,
+        59,
+        90,
+        120,
+        151,
+        181,
+        212,
+        243,
+        273,
+        304,
+        334
+    }
+    return days[now.mon] + now.day
+end
+--- `times` buzzes of `length` (tens of ms), a tenth of a second apart.
+local function buzz(times, length)
+    do
+        local index = 0
+        while index < times do
+            playHaptic(length, 10)
+            index = index + 1
+        end
+    end
+end
+--- What runs whether the screen shows or not: a new pack starts the checks again; once its voltage settles, the charge
+-- it starts with (100% from 4.10 V a cell) and the not-full warning; the % left said at each 10% below that (50%
+-- with two buzzes, 5% last, then empty); the low-cell alarm, and three buzzes every 15 s while the motor runs on a pack
+-- under LOW_FUEL % (a call said over the rotor is easy to miss, a buzz in the hands is not).
+local function follow(widget)
+    local volts = getValue("VFAS")
+    local powered = volts > 0.5
+    local now = getTime()
+    local elapsed = clamp((now - widget.ticks) / 100, 0, 1)
+    widget.ticks = now
+    if powered and not widget.powered and getValue("mAh") < NEW_PACK_MAH then
+        widget.plugged = now
+        widget.notFull = false
+        widget.said = 100
+        widget.startLeft = 100
+        widget.sag = 0
+        widget.sagAt = NEVER
+        widget.lowAt = NEVER
+    end
+    widget.powered = powered
+    if not powered then
+        return
+    end
+    local sagging = getValue("Curr") >= LOAD and volts / cells() < SAG_CELL
+    widget.sag = widget.sag * math.exp(-elapsed / SAG_FADE) + (sagging and elapsed or 0)
+    if widget.sag >= SAG_SECONDS and now - widget.sagAt >= ALARM_EVERY then
+        widget.sagAt = now
+        playFile("lowbat.wav")
+        buzz(2, 15)
+    end
+    if widget.plugged >= 0 and now - widget.plugged >= 200 then
+        widget.plugged = -1
+        widget.startLeft = volts / cells() >= FULL_START and 100 or chargeOf(volts / cells())
+        widget.said = math.ceil(widget.startLeft / 10) * 10
+        if volts / cells() < FULL_CELL then
+            widget.notFull = true
+            playFile(SOUNDS .. "BNFull.wav")
+        end
+    end
+    local left = fuelLeft(widget)
+    local step = left <= 0 and 0 or (left <= 5 and 5 or math.ceil(left / 10) * 10)
+    if step < widget.said and left < widget.said then
+        widget.said = step
+        playFile((SOUNDS .. (step == 0 and "BatNo" or ("Bat" .. tostring(step)) .. "L")) .. ".wav")
+        if step == HALF then
+            buzz(2, 15)
+        end
+    end
+    local running = getValue("sc") == 1024 and getValue("se") == -1024
+    if running and left < LOW_FUEL and now - widget.lowAt >= ALARM_EVERY then
+        widget.lowAt = now
+        buzz(3, 30)
+    end
+end
+--- Works out what the screen shows now, once, for the objects to read.
+local function look(widget)
     local view = widget.view
-    local armed = getValue("sf") == 1024
-    view.hold = getValue("sb") ~= -1024
+    local armed = getValue("sc") == 1024
+    view.hold = getValue("se") ~= -1024
     view.rescue = getValue("sh") > 0
-    local mode = getValue("se")
+    local mode = getValue("sb")
     view.idle = mode <= -512 and 1 or (mode >= 512 and 3 or 2)
     view.s1 = math.floor(getValue("s1") / 1024 * (view.idle == 3 and 10 or 20) + 0.5)
     view.motorOff = view.hold or not armed
@@ -96,9 +405,9 @@ function look(widget)
     view.packName = plugged.name
     view.packMah = plugged.mah
     view.mahLeft = math.floor(plugged.mah * view.left / 100 + 0.5)
-    view.practice = getValue("sc") > -1024
+    view.practice = getValue("sf") > -1024
     view.practiceRate = view.practice and practiceRate() or 0
-    view.curve = getValue("sc") >= 1024 and "CPL" or (view.practice and "CPP" or "CP" .. tostring(view.idle))
+    view.curve = getValue("sf") >= 1024 and "CPL" or (view.practice and "CPP" or "CP" .. tostring(view.idle))
     view.stick = getValue("thr")
     view.throttle = (output(2) + 1024) / 2048 * 100
     view.degrees = output(5) / 1024 * (widget.options.PitchRange or 12)
@@ -128,7 +437,7 @@ function look(widget)
     set(1, view.hold and "THR OFF" or "THR ON", not view.hold, AMBER)
     set(
         2,
-        getValue("sc") >= 1024 and "LEVEL" or "LOW RATE",
+        getValue("sf") >= 1024 and "LEVEL" or "LOW RATE",
         view.practice,
         3896745,
         16777215
@@ -156,31 +465,23 @@ function look(widget)
     )
     swing(view, armed)
 end
-function at(centerX, centerY, radius, angle)
+--- A point at `radius` from a centre, at `angle` degrees clockwise from 12 o'clock.
+local function at(centerX, centerY, radius, angle)
     local radians = angle * math.pi / 180
     return {
         math.floor(centerX + math.sin(radians) * radius + 0.5),
         math.floor(centerY - math.cos(radians) * radius + 0.5)
     }
 end
-function lineHeight(font)
-    return font == TINSIZE and 12 or (font == SMLSIZE and 17 or (font == BOLD and 20 or 21))
-end
-function swing(view, armed)
-    local now = getTime()
-    local guard = armed and 1 or 0
-    local lever = view.lights[2].on and 1 or -1
-    local seconds = (now - view.swung) / 100
-    if view.swung < 0 or seconds > 0.5 then
-        view.guard = guard
-        view.lever = lever
-    else
-        view.guard = toward(view.guard, guard, seconds / GUARD_SWING)
-        view.lever = toward(view.lever, lever, 2 * seconds / LEVER_FLIP)
-    end
-    view.swung = now
-end
-function armSwitch(view)
+--- Arming (SC) and the throttle (SE) as one guarded toggle switch, as on an aircraft's switch panel, in its box across
+-- the top left, the box lit as a warning light: green SAFE, amber ARMED, red THR ON (the motor can spin). On a black
+-- plate, a chrome bat lever on its nut, up ON (throttle on), down OFF; the red guard closed over it while SAFE (its
+-- hinge bar and pivots on top, a ridge down its middle), flipped up off it once ARMED; disarmed with the throttle on,
+-- UNARMED with THR ON small under it, in amber, not safe, the lever's ball peeking over the closed guard. The word
+-- after it. The guard swings and the lever flips (swing): the guard turns on its hinge towards the eye, its face
+-- shortening and darkening, edge-on halfway, then its inside rising above the hinge; the lever's bat shortens into the
+-- nut and grows out of its other side. Only rectangles, circles and labels, shown, hidden, moved and sized.
+local function armSwitch(view)
     local lights = view.lights
     local function armed()
         return lights[1].word == "ARMED"
@@ -653,32 +954,8 @@ function armSwitch(view)
         )
     }
 end
-function label(x, y, text, font, color, align)
-    if align == nil then
-        align = 0
-    end
-    local object = {
-        type = "label",
-        x = x,
-        y = y - math.floor(lineHeight(font) / 2),
-        text = text,
-        font = font,
-        color = color
-    }
-    if align == CENTER then
-        local width = 2 * math.min(80, x, 480 - x)
-        object.x = x - width / 2
-        object.w = width
-        object.align = CENTER
-    elseif align == RIGHT then
-        local width = math.min(160, x)
-        object.x = x - width
-        object.w = width
-        object.align = RIGHT
-    end
-    return object
-end
-function dial(spec)
+--- A round instrument's figures, name, needle and hub: its face and window are in the panel picture.
+local function dial(spec)
     local ____spec_2 = spec
     local x = ____spec_2.centerX
     local y = ____spec_2.centerY
@@ -746,7 +1023,19 @@ function dial(spec)
     }
     return objects
 end
-function curveXs(curve)
+--- The pitch curve's plot (its box and cross are in the panel picture): centre and half sizes, -100 to 100 each way.
+local PLOT_X = 363
+local PLOT_Y = 157
+local PLOT_W = 38
+local PLOT_H = 44
+local function plotAt(across, up)
+    return {
+        PLOT_X + math.floor(clamp(across, -100, 100) / 100 * PLOT_W + 0.5),
+        PLOT_Y - math.floor(clamp(up, -100, 100) / 100 * PLOT_H + 0.5)
+    }
+end
+--- Where a curve's points sit across: its own x (ends included), else evenly from -100 to 100.
+local function curveXs(curve)
     local xs = {}
     do
         local index = 0
@@ -757,7 +1046,8 @@ function curveXs(curve)
     end
     return xs
 end
-function curveAt(curve, across)
+--- A curve's value at `across` (%): its points joined straight, as the mixer applies it.
+local function curveAt(curve, across)
     local xs = curveXs(curve)
     do
         local index = 1
@@ -772,7 +1062,8 @@ function curveAt(curve, across)
     end
     return 0
 end
-function readCurves()
+--- The model's curves by name (EdgeTX keeps 32): the screen draws the pitch curve flown from them.
+local function readCurves()
     local curves = {}
     do
         local index = 0
@@ -786,7 +1077,108 @@ function readCurves()
     end
     return curves
 end
-function moved(object, place, inside)
+local COMPACT = {
+    arm = {
+        fromX = 16,
+        fromY = 5,
+        w = 146,
+        h = 31,
+        toX = 4,
+        toY = 6,
+        scale = 1
+    },
+    light2 = {
+        fromX = 166,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 164,
+        toY = 3,
+        scale = 1
+    },
+    light3 = {
+        fromX = 241,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 239,
+        toY = 3,
+        scale = 1
+    },
+    light4 = {
+        fromX = 316,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 164,
+        toY = 22,
+        scale = 1
+    },
+    light5 = {
+        fromX = 391,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 239,
+        toY = 22,
+        scale = 1
+    },
+    levers = {
+        fromX = 12,
+        fromY = 40,
+        w = 128,
+        h = 181,
+        toX = 3,
+        toY = 58,
+        scale = 0.7
+    },
+    gauge = {
+        fromX = 146,
+        fromY = 40,
+        w = 160,
+        h = 177,
+        toX = 94,
+        toY = 46,
+        scale = 0.875
+    },
+    platePicture = {
+        fromX = 324,
+        fromY = 33,
+        w = 66,
+        h = 44,
+        toX = 251,
+        toY = 48,
+        scale = 0.8
+    },
+    plateText = {
+        fromX = 396,
+        fromY = 30,
+        w = 74,
+        h = 50,
+        toX = 245,
+        toY = 78,
+        scale = 1
+    },
+    cyclic = {
+        fromX = 414,
+        fromY = 153,
+        w = 52,
+        h = 67,
+        toX = 256,
+        toY = 134,
+        scale = 1
+    }
+}
+--- The compact panel's size, and the zone width under which a widget draws it.
+local COMPACT_W = 320
+local COMPACT_H = 204
+local COMPACT_UNDER = 400
+--- How many objects a refresh builds. EdgeTX stops a widget at 20,000 Lua steps a call ("CPU limit"), and moving every
+-- object to the compact panel and building it in create() took over that: update() lists them, refresh() builds a few.
+local BATCH = 8
+--- An object moved to its part's place on the compact panel: its position, size, radius, line width and points, now or
+-- as its functions give them; a box's children (placed inside it) only scaled.
+local function moved(object, place, inside)
     if inside == nil then
         inside = false
     end
@@ -876,10 +1268,12 @@ function moved(object, place, inside)
     end
     return copy
 end
-function objects(widget)
+--- Every object of the screen, in drawing order, for the options as they are, for buildNext to build.
+local function objects(widget)
     local view = widget.view
     local compact = widget.zone.w < COMPACT_UNDER
-    local list = {
+    local list = {}
+    local panels = {
         {
             type = "image",
             x = 0,
@@ -907,18 +1301,21 @@ function objects(widget)
             visible = function() return view.practice end
         }
     }
+    for ____, object in ipairs(panels) do
+        list[#list + 1] = {object = object}
+    end
     local function put(part, ...)
         local objects = {...}
         if not compact then
             for ____, object in ipairs(objects) do
-                list[#list + 1] = object
+                list[#list + 1] = {object = object}
             end
             return
         end
         local place = COMPACT[part]
         if place ~= nil then
             for ____, object in ipairs(objects) do
-                list[#list + 1] = moved(object, place)
+                list[#list + 1] = {object = object, place = place}
             end
         end
     end
@@ -1674,7 +2071,7 @@ function objects(widget)
             RIGHT
         )
     )
-    list[#list + 1] = {
+    list[#list + 1] = {object = {
         type = "rectangle",
         x = 0,
         y = 0,
@@ -1683,368 +2080,9 @@ function objects(widget)
         thickness = 3,
         color = BLUE,
         visible = function() return view.practice end
-    }
+    }}
     return list
 end
-function update(widget, options)
-    widget.options = options
-    widget.curves = readCurves()
-    look(widget)
-    lvgl.clear()
-    lvgl.build(objects(widget))
-end
-function practiceRate()
-    local lines = model.getInputsCount(0)
-    do
-        local line = 0
-        while line < lines do
-            local found = model.getInput(0, line)
-            if found ~= nil and found.name == "Prac" then
-                return found.weight
-            end
-            line = line + 1
-        end
-    end
-    return 0
-end
-local name = "Cockpit"
---- The whole screen as a heli's instrument panel (480 × 227, under the top bar):
--- - across the top: arming (SF) and the throttle (SB) as one guarded toggle in its box (the guard closed
---   while SAFE, flipped up once ARMED, the lever up for THR ON, the box lit green, amber or red), then the warning lights:
---   LOW RATE (SC middle, practice rates) or LEVEL (SC down, self-level on them),
---   RESCUE (SH), LOW BATT (LOW VOLT while the low-cell alarm is on, NOT FULL when the pack was not full when plugged
---   in), TELE (no telemetry, a green dot in its box while it comes in); the panel turns dark red while the motor
---   can spin;
--- - the throttle as a quadrant: a detent per idle up evenly up the gate, CUT at its foot guarded in hold, the lever at
---   the motor output (CH3), what S1 adds to it on its knob; the pitch as a collective lever against a degree scale,
---   at CH6;
--- - the battery as a fuel gauge: the charge the pack had when plugged in (by its resting volts a cell) less the mAh
---   used, against the size of the pack picked with the 6-position buttons (the mAh left under the %, the pack under
---   the gauge), saying the % left every 10% and warning when a pack is not full (mAhRe's sounds), when a cell sags
---   under 3.30 V for a while (the model's low-cell alarm, which waited for 5 s in a row, is off) and, with buzzes,
---   when the pack runs low;
--- - the model's data plate (picture, name, cells); the curves as the K110Cockpit draws them: the idle ups' flat
---   throttle lines (FM1 to FM3, the governor's head speeds), the one SE picks lit green with what S1 adds, and over
---   them the pitch curve flown in blue (the idle up's, CP1 to CP3, or the self-level one, CPL, while SC is down),
---   a dot at the collective stick on the throttle and at the pitch sent, read from the model; volts a cell as a gauge;
---   and the cyclic and the rudder: where the sticks are and what is sent, to check them. The timers (this pack's, the sortie's) are in the top bar
---   (the Timers widget); this one starts the sortie's again each day.
--- It is built from EdgeTX's LVGL objects (useLvgl): the radio keeps them on the screen and redraws only what changes,
--- where a widget drawing with lcd calls redraws the whole screen 20 times a second. Everything that never moves is two
--- pictures beside this file (scripts/cockpit-panel.mjs draws them at the positions used here); the rest are objects
--- whose changing properties are functions, read again at each refresh from what refresh() works out once.
-local options = {{
-    "Idle1",
-    VALUE,
-    54,
-    0,
-    100
-}, {
-    "Idle2",
-    VALUE,
-    60,
-    0,
-    100
-}, {
-    "Idle3",
-    VALUE,
-    75,
-    0,
-    100
-}, {
-    "PitchRange",
-    VALUE,
-    12,
-    1,
-    20
-}}
-PACKS = {
-    {name = "Gens Ace 3", mah = 750},
-    {name = "Gens Ace 4", mah = 750},
-    {name = "OMP 2", mah = 750},
-    {name = "Eachine 2", mah = 500},
-    {name = "Eachine 1", mah = 500},
-    {name = "None", mah = 750}
-}
---- A new pack: its voltage back after none with the mAh count at 0 (see Session).
-local NEW_PACK_MAH = 5
-TELE_LIGHT = 5
---- Under this a cell is not full when plugged in (mAhRe's level), and the % left that lights LOW BATT.
-local FULL_CELL = 4
-LOW_FUEL = 25
---- The % left said with two buzzes: half the pack is gone.
-local HALF = 50
---- The low-cell alarm, in place of the model's (L15, now off): a 3S pack pulled hard dips under 3.30 V a cell for a
--- second or two at a time, too short for a switch that waits for 5 s in a row. So the seconds a cell spends under
--- SAG_CELL while drawing LOAD amps or more add up, fading by SAG_FADE (a dip 20 s ago counts a tenth), and past
--- SAG_SECONDS the radio says "low battery" and buzzes twice, again after ALARM_EVERY (tens of ms) if the pack still
--- sags. On the logs of 12 and 13 Nov 2026 it goes off on 9 packs of 10, where the old alarm did on 4.
-local SAG_CELL = 3.3
-local LOAD = 2
-local SAG_FADE = 10
-local SAG_SECONDS = 2
-ALARM_EVERY = 1500
---- Long ago, for an alarm that has not gone off yet.
-local NEVER = -100000
---- From this a cell counts as full at rest (89% in the table below, allowing for the voltage sensor's error).
-local FULL_START = 4.1
-local SOUNDS = "/WIDGETS/mAhRe/sounds/"
---- Global variable 9 keeps the day timer 2 last started again: the sortie is today's motor time.
-local SORTIE_DAY = 8
-rgb = function(color) return lcd.RGB(color) end
-INK = rgb(15330543)
-MUTED = rgb(10134445)
-DIM = rgb(7041916)
-LABEL = rgb(13225683)
-DIGITS = rgb(8191922)
-GREEN = rgb(5230987)
-BLUE = rgb(7124223)
-AMBER = 16756768
-RED = 16731471
-UNLIT = rgb(5067351)
-EDGE = rgb(3816768)
-TOP = 55
-BOTTOM = 198
-clamp = function(value, low, high) return math.max(
-    low,
-    math.min(high, value)
-) end
-GUARD_SWING = 0.3
-GUARD_TURN = 108.5 * math.pi / 180
-GUARD_LONG = 22
-HINGE = 12
-LEVER_FLIP = 0.15
-LEVER_LONG = 9
-NUT = 23
-ease = function(share) return share * share * (3 - 2 * share) end
-toward = function(from, to, step) return from < to and math.min(to, from + step) or math.max(to, from - step) end
---- A LiPo cell's charge (%) at rest by its voltage: the usual table, read between its points.
-local CHARGE = {
-    {3.3, 0},
-    {3.61, 5},
-    {3.69, 10},
-    {3.71, 15},
-    {3.73, 20},
-    {3.75, 25},
-    {3.77, 30},
-    {3.79, 35},
-    {3.8, 40},
-    {3.82, 45},
-    {3.84, 50},
-    {3.85, 55},
-    {3.87, 60},
-    {3.91, 65},
-    {3.95, 70},
-    {3.98, 75},
-    {4.02, 80},
-    {4.08, 85},
-    {4.11, 90},
-    {4.15, 95},
-    {4.2, 100}
-}
-local function chargeOf(cell)
-    if cell <= CHARGE[1][1] then
-        return 0
-    end
-    do
-        local index = 1
-        while index < #CHARGE do
-            local volts, percent = table.unpack(CHARGE[index + 1])
-            if cell <= volts then
-                local lowVolts, lowPercent = table.unpack(CHARGE[index])
-                return lowPercent + (cell - lowVolts) / (volts - lowVolts) * (percent - lowPercent)
-            end
-            index = index + 1
-        end
-    end
-    return 100
-end
---- Today as a day of the year (as Session counts it), to start the sortie again each day.
-local function today()
-    local now = getDateTime()
-    local days = {
-        0,
-        31,
-        59,
-        90,
-        120,
-        151,
-        181,
-        212,
-        243,
-        273,
-        304,
-        334
-    }
-    return days[now.mon] + now.day
-end
---- `times` buzzes of `length` (tens of ms), a tenth of a second apart.
-local function buzz(times, length)
-    do
-        local index = 0
-        while index < times do
-            playHaptic(length, 10)
-            index = index + 1
-        end
-    end
-end
---- What runs whether the screen shows or not: a new pack starts the checks again; once its voltage settles, the charge
--- it starts with (100% from 4.10 V a cell) and the not-full warning; the % left said at each 10% below that (50%
--- with two buzzes, 5% last, then empty); the low-cell alarm, and three buzzes every 15 s while the motor runs on a pack
--- under LOW_FUEL % (a call said over the rotor is easy to miss, a buzz in the hands is not).
-local function follow(widget)
-    local volts = getValue("VFAS")
-    local powered = volts > 0.5
-    local now = getTime()
-    local elapsed = clamp((now - widget.ticks) / 100, 0, 1)
-    widget.ticks = now
-    if powered and not widget.powered and getValue("mAh") < NEW_PACK_MAH then
-        widget.plugged = now
-        widget.notFull = false
-        widget.said = 100
-        widget.startLeft = 100
-        widget.sag = 0
-        widget.sagAt = NEVER
-        widget.lowAt = NEVER
-    end
-    widget.powered = powered
-    if not powered then
-        return
-    end
-    local sagging = getValue("Curr") >= LOAD and volts / cells() < SAG_CELL
-    widget.sag = widget.sag * math.exp(-elapsed / SAG_FADE) + (sagging and elapsed or 0)
-    if widget.sag >= SAG_SECONDS and now - widget.sagAt >= ALARM_EVERY then
-        widget.sagAt = now
-        playFile("lowbat.wav")
-        buzz(2, 15)
-    end
-    if widget.plugged >= 0 and now - widget.plugged >= 200 then
-        widget.plugged = -1
-        widget.startLeft = volts / cells() >= FULL_START and 100 or chargeOf(volts / cells())
-        widget.said = math.ceil(widget.startLeft / 10) * 10
-        if volts / cells() < FULL_CELL then
-            widget.notFull = true
-            playFile(SOUNDS .. "BNFull.wav")
-        end
-    end
-    local left = fuelLeft(widget)
-    local step = left <= 0 and 0 or (left <= 5 and 5 or math.ceil(left / 10) * 10)
-    if step < widget.said and left < widget.said then
-        widget.said = step
-        playFile((SOUNDS .. (step == 0 and "BatNo" or ("Bat" .. tostring(step)) .. "L")) .. ".wav")
-        if step == HALF then
-            buzz(2, 15)
-        end
-    end
-    local running = getValue("sf") == 1024 and getValue("sb") == -1024
-    if running and left < LOW_FUEL and now - widget.lowAt >= ALARM_EVERY then
-        widget.lowAt = now
-        buzz(3, 30)
-    end
-end
-PLOT_X = 363
-PLOT_Y = 157
-local PLOT_W = 38
-local PLOT_H = 44
-plotAt = function(across, up) return {
-    PLOT_X + math.floor(clamp(across, -100, 100) / 100 * PLOT_W + 0.5),
-    PLOT_Y - math.floor(clamp(up, -100, 100) / 100 * PLOT_H + 0.5)
-} end
-COMPACT = {
-    arm = {
-        fromX = 16,
-        fromY = 5,
-        w = 146,
-        h = 31,
-        toX = 4,
-        toY = 6,
-        scale = 1
-    },
-    light2 = {
-        fromX = 166,
-        fromY = 5,
-        w = 71,
-        h = 17,
-        toX = 164,
-        toY = 3,
-        scale = 1
-    },
-    light3 = {
-        fromX = 241,
-        fromY = 5,
-        w = 71,
-        h = 17,
-        toX = 239,
-        toY = 3,
-        scale = 1
-    },
-    light4 = {
-        fromX = 316,
-        fromY = 5,
-        w = 71,
-        h = 17,
-        toX = 164,
-        toY = 22,
-        scale = 1
-    },
-    light5 = {
-        fromX = 391,
-        fromY = 5,
-        w = 71,
-        h = 17,
-        toX = 239,
-        toY = 22,
-        scale = 1
-    },
-    levers = {
-        fromX = 12,
-        fromY = 40,
-        w = 128,
-        h = 181,
-        toX = 3,
-        toY = 58,
-        scale = 0.7
-    },
-    gauge = {
-        fromX = 146,
-        fromY = 40,
-        w = 160,
-        h = 177,
-        toX = 94,
-        toY = 46,
-        scale = 0.875
-    },
-    platePicture = {
-        fromX = 324,
-        fromY = 33,
-        w = 66,
-        h = 44,
-        toX = 251,
-        toY = 48,
-        scale = 0.8
-    },
-    plateText = {
-        fromX = 396,
-        fromY = 30,
-        w = 74,
-        h = 50,
-        toX = 245,
-        toY = 78,
-        scale = 1
-    },
-    cyclic = {
-        fromX = 414,
-        fromY = 153,
-        w = 52,
-        h = 67,
-        toX = 256,
-        toY = 134,
-        scale = 1
-    }
-}
-COMPACT_W = 320
-COMPACT_H = 204
-COMPACT_UNDER = 400
 local function create(zone, options)
     local lights = {}
     do
@@ -2068,6 +2106,8 @@ local function create(zone, options)
         sag = 0,
         sagAt = NEVER,
         lowAt = NEVER,
+        waiting = {},
+        built = 0,
         view = {
             live = false,
             motorOff = true,
@@ -2100,8 +2140,41 @@ local function create(zone, options)
             swung = -1
         }
     }
-    update(widget, options)
     return widget
+end
+--- New options (idle ups, pitch range): the screen built again for them.
+local function update(widget, options)
+    widget.options = options
+    widget.curves = readCurves()
+    look(widget)
+    lvgl.clear()
+    widget.waiting = objects(widget)
+    widget.built = 0
+end
+--- The next few objects of the screen, in drawing order, until all are there.
+local function buildNext(widget)
+    local waiting = widget.waiting
+    if widget.built >= #waiting then
+        return
+    end
+    local batch = {}
+    local last = math.min(widget.built + BATCH, #waiting)
+    do
+        local index = widget.built
+        while index < last do
+            local ____waiting_index_8 = waiting[index + 1]
+            local object = ____waiting_index_8.object
+            local place = ____waiting_index_8.place
+            batch[#batch + 1] = place and moved(object, place) or object
+            index = index + 1
+        end
+    end
+    widget.built = last
+    if last == #waiting then
+        widget.waiting = {}
+        widget.built = 0
+    end
+    lvgl.build(batch)
 end
 local function background(widget)
     follow(widget)
@@ -2109,6 +2182,7 @@ end
 local function refresh(widget)
     follow(widget)
     look(widget)
+    buildNext(widget)
     local now = getTime()
     if now - widget.since >= 100 then
         widget.since = now

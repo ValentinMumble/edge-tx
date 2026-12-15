@@ -7,8 +7,8 @@ TX16S) and bought on 7 December 2026.
 ## The radio: the standard GX10
 
 The standard GX10 ($129.99 at RadioMaster, €141.59 at Rotorama, shipping from 9 Dec 2026), not the MAX ($40 more, AG01
-Mini gimbals). EdgeTX runs it from 3.0 only (v3.0.0-rc1, 29 Nov 2026; the 2.12 line, 2.12.6 included, has no GX10):
-3.0 reads the TX16S's 2.12 model files as they are (it only added keys), and its Lua API is the same for the widgets. Its sticks are X4-V2 Hall gimbals, smaller than the TX16S's AG01: calibrate them on arrival, and expect
+Mini gimbals). It comes with RadioMaster's build of EdgeTX 2.12.4 (15 Dec 2026), which EdgeTX's own 2.12 releases do
+not have (2.12.6 included); EdgeTX's own GX10 firmware starts at 3.0 (v3.0.0-rc1, 29 Nov 2026). 3.0 reads the TX16S's 2.12 model files as they are (it only added keys), and its Lua API is the same for the widgets. Its sticks are X4-V2 Hall gimbals, smaller than the TX16S's AG01: calibrate them on arrival, and expect
 the rates and expo to feel different at first (check them on the sim before a flight). It takes 2 × 18650 cells (not
 included), charged over USB-C. The screen is a 2.8" colour touchscreen, 320 × 240. Its STM32 H7 makes menus and Lua
 widgets quicker than the TX16S's F4; the link speed stays the same, set by FrSky X2 and S-FHSS.
@@ -141,8 +141,19 @@ In this repo and Flightdown, before it arrives:
 
 When the radio arrives:
 
-- [ ] Check it runs EdgeTX 3.0 (v3.0.0-rc1 or later; the GX10 needs it), fit the 4-in-1 and update its Multi firmware.
-- [ ] Deploy (`scripts/deploy.sh /Volumes/<its drive>`), then check SW1 to SW6 pick the pack (one always on) and the
+- [x] Switches swapped with the radio in hand (15 Dec, `gx10_swap.py`, widgets and Flightdown too): hold SB to SE, idle
+      ups SE to SB, arming SF to SC, low rates and self-level SC to SF. The table and the steps above give the first
+      layout.
+- [x] The date and time back in the top bar (15 Dec, `gx10_clock.py`), the M2 EVO's link quality out: five fit.
+- [x] A buzz on arming, SA saying the volts (M2 EVO) or the time left (K110S), the stick lights (15 Dec,
+      `gx10_calls.py`).
+- [x] Its EdgeTX: RadioMaster's 2.12.4 (15 Dec), which names the knobs P1 and P2 (SL1 and SL2 on 3.0). No SD card: it
+      has 512 MB built in, which mounted as `NO NAME`, renamed `GX10`; its files as received are in `backups/2026-12-15-gx10-as-received`.
+- [ ] Fit the 4-in-1 and update its Multi firmware.
+- [x] Deploy (15 Dec, each file read back after a remount), with the volume on the S2 knob and the Cockpit theme.
+- [x] The cockpits under EdgeTX's limit of 20,000 Lua steps a call: moving every part to the compact panel in create()
+      stopped them ("error in create() CPU limit"), so a refresh now builds 8 objects at a time (15 Dec).
+- [ ] On the radio, check SW1 to SW6 pick the pack (one always on) and the
       4-in-1 is the module in use (Model settings, External RF).
 - [ ] Bind the M2 EVO: the R-XSR's button held while the pack goes in, then bind from the radio; its blue LED steady
       (SBUS mode).

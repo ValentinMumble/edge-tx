@@ -2,9 +2,9 @@ const name = 'Cockpit';
 
 /**
  * The whole screen as a heli's instrument panel (480 × 227, under the top bar):
- * - across the top: arming (SF) and the throttle (SB) as one guarded toggle in its box (the guard closed
+ * - across the top: arming (SC) and the throttle (SE) as one guarded toggle in its box (the guard closed
  *   while SAFE, flipped up once ARMED, the lever up for THR ON, the box lit green, amber or red), then the warning lights:
- *   LOW RATE (SC middle, practice rates) or LEVEL (SC down, self-level on them),
+ *   LOW RATE (SF middle, practice rates) or LEVEL (SF down, self-level on them),
  *   RESCUE (SH), LOW BATT (LOW VOLT while the low-cell alarm is on, NOT FULL when the pack was not full when plugged
  *   in), TELE (no telemetry, a green dot in its box while it comes in); the panel turns dark red while the motor
  *   can spin;
@@ -17,8 +17,8 @@ const name = 'Cockpit';
  *   under 3.30 V for a while (the model's low-cell alarm, which waited for 5 s in a row, is off) and, with buzzes,
  *   when the pack runs low;
  * - the model's data plate (picture, name, cells); the curves as the K110Cockpit draws them: the idle ups' flat
- *   throttle lines (FM1 to FM3, the governor's head speeds), the one SE picks lit green with what S1 adds, and over
- *   them the pitch curve flown in blue (the idle up's, CP1 to CP3, or the self-level one, CPL, while SC is down),
+ *   throttle lines (FM1 to FM3, the governor's head speeds), the one SB picks lit green with what S1 adds, and over
+ *   them the pitch curve flown in blue (the idle up's, CP1 to CP3, or the self-level one, CPL, while SF is down),
  *   a dot at the collective stick on the throttle and at the pitch sent, read from the model; volts a cell as a gauge;
  *   and the cyclic and the rudder: where the sticks are and what is sent, to check them. The timers (this pack's, the sortie's) are in the top bar
  *   (the Timers widget); this one starts the sortie's again each day.
@@ -69,12 +69,12 @@ type View = {
   packName: string;
   packMah: number;
   lights: Light[];
-  /** Practice rates on (SC middle or down, practice_on_sc.py): calmer cyclic and rudder, the gentler pitch curve CPP. */
+  /** Practice rates on (SF middle or down, practice_on_sc.py): calmer cyclic and rudder, the gentler pitch curve CPP. */
   practice: boolean;
   /** The practice rates' share of the cyclic, %, while they are on (0 when the model does not say). */
   practiceRate: number;
   /**
-   * The arming switch as drawn, moving towards what SF and SB say (swing): its guard from closed (0) to open (1), its
+   * The arming switch as drawn, moving towards what SC and SE say (swing): its guard from closed (0) to open (1), its
    * lever from down (-1) to up (1), and when they last moved (getTime, -1 before the first look).
    */
   guard: number;
@@ -104,6 +104,9 @@ type Widget = {
   sag: number;
   sagAt: number;
   lowAt: number;
+  /** The screen's objects still to build (buildNext), and how many of them are. */
+  waiting: Waiting[];
+  built: number;
   view: View;
 };
 
@@ -314,7 +317,7 @@ function follow(widget: Widget): void {
     // Half the pack gone: a buzz in the hands too, as the call is easy to miss over the rotor.
     if (step === HALF) buzz(2, 15);
   }
-  const running = getValue('sf') === 1024 && getValue('sb') === -1024;
+  const running = getValue('sc') === 1024 && getValue('se') === -1024;
   if (running && left < LOW_FUEL && now - widget.lowAt >= ALARM_EVERY) {
     widget.lowAt = now;
     buzz(3, 30);
@@ -324,10 +327,10 @@ function follow(widget: Widget): void {
 /** Works out what the screen shows now, once, for the objects to read. */
 function look(widget: Widget): void {
   const view = widget.view;
-  const armed = getValue('sf') === 1024;
-  view.hold = getValue('sb') !== -1024;
+  const armed = getValue('sc') === 1024;
+  view.hold = getValue('se') !== -1024;
   view.rescue = getValue('sh') > 0;
-  const mode = getValue('se');
+  const mode = getValue('sb');
   view.idle = mode <= -512 ? 1 : mode >= 512 ? 3 : 2;
   // S1's mix lines (s1_knob.py): -20 to +20 % in idle ups 1 and 2, -10 to +10 % in idle up 3.
   view.s1 = math.floor((getValue('s1') / 1024) * (view.idle === 3 ? 10 : 20) + 0.5);
@@ -341,11 +344,11 @@ function look(widget: Widget): void {
   view.packName = plugged.name;
   view.packMah = plugged.mah;
   view.mahLeft = math.floor((plugged.mah * view.left) / 100 + 0.5);
-  // The pitch curve flown, as the model's pitch lines pick it: the self-level one while SC is down, else the
-  // practice one while SC is off up, else the idle up's (the Coll lines).
-  view.practice = getValue('sc') > -1024;
+  // The pitch curve flown, as the model's pitch lines pick it: the self-level one while SF is down, else the
+  // practice one while SF is off up, else the idle up's (the Coll lines).
+  view.practice = getValue('sf') > -1024;
   view.practiceRate = view.practice ? practiceRate() : 0;
-  view.curve = getValue('sc') >= 1024 ? 'CPL' : view.practice ? 'CPP' : `CP${view.idle}`;
+  view.curve = getValue('sf') >= 1024 ? 'CPL' : view.practice ? 'CPP' : `CP${view.idle}`;
   view.stick = getValue('thr');
   view.throttle = ((output(2) + 1024) / 2048) * 100;
   view.degrees = (output(5) / 1024) * (widget.options.PitchRange || 12);
@@ -358,8 +361,8 @@ function look(widget: Widget): void {
   view.sentRudder = output(3);
 
   // SAFE lit green while disarmed, ARMED amber; THR ON amber while the throttle is on (out of hold), THR OFF dark in
-  // hold; LOW RATE blue with white letters, as the flight mode tile in the top bar, while the practice rates fly (SC
-  // middle), LEVEL once self-level is on them too (SC down).
+  // hold; LOW RATE blue with white letters, as the flight mode tile in the top bar, while the practice rates fly (SF
+  // middle), LEVEL once self-level is on them too (SF down).
   const lights = view.lights;
   const set = (index: number, word: string, on: boolean, color: number, ink = 0x141414) => {
     const light = lights[index];
@@ -371,7 +374,7 @@ function look(widget: Widget): void {
   if (armed) set(0, 'ARMED', true, AMBER);
   else set(0, 'SAFE', true, 0x4fd18b);
   set(1, view.hold ? 'THR OFF' : 'THR ON', !view.hold, AMBER);
-  set(2, getValue('sc') >= 1024 ? 'LEVEL' : 'LOW RATE', view.practice, 0x3b75a9, 0xffffff);
+  set(2, getValue('sf') >= 1024 ? 'LEVEL' : 'LOW RATE', view.practice, 0x3b75a9, 0xffffff);
   // RESCUE and TELE white on dark red, as FMStatus's RESCUE in the top bar.
   set(3, 'RESCUE', view.rescue, 0x8a1c20, 0xffffff);
   // LOW VOLT while the low-cell alarm is on (15 s from when it went off), before LOW BATT and NOT FULL.
@@ -397,7 +400,7 @@ function lineHeight(font: number): number {
 }
 
 /**
- * Moves the arming switch as drawn towards what SF and SB say, by the time since the last look: the guard open while
+ * Moves the arming switch as drawn towards what SC and SE say, by the time since the last look: the guard open while
  * armed, the lever up while the throttle is on. At once on the first look, or after a gap (the screen hidden): it
  * opens as things are, not replaying a move.
  */
@@ -417,7 +420,7 @@ function swing(view: View, armed: boolean): void {
 }
 
 /**
- * Arming (SF) and the throttle (SB) as one guarded toggle switch, as on an aircraft's switch panel, in its box across
+ * Arming (SC) and the throttle (SE) as one guarded toggle switch, as on an aircraft's switch panel, in its box across
  * the top left, the box lit as a warning light: green SAFE, amber ARMED, red THR ON (the motor can spin). On a black
  * plate, a chrome bat lever on its nut, up ON (throttle on), down OFF; the red guard closed over it while SAFE (its
  * hinge bar and pivots on top, a ridge down its middle), flipped up off it once ARMED; disarmed with the throttle on,
@@ -770,6 +773,14 @@ const COMPACT_W = 320;
 const COMPACT_H = 204;
 const COMPACT_UNDER = 400;
 
+/** An object still to be built, and its part's place on the compact panel (none: where it is). */
+type Waiting = {object: LvglObject; place?: Place};
+/**
+ * How many objects a refresh builds. EdgeTX stops a widget at 20,000 Lua steps a call ("CPU limit"), and moving every
+ * object to the compact panel and building it in create() took over that: update() lists them, refresh() builds a few.
+ */
+const BATCH = 8;
+
 /**
  * An object moved to its part's place on the compact panel: its position, size, radius, line width and points, now or
  * as its functions give them; a box's children (placed inside it) only scaled.
@@ -829,11 +840,12 @@ function moved(object: LvglObject, place: Place, inside = false): LvglObject {
   return copy;
 }
 
-/** Every object of the screen, in drawing order, for the options as they are. */
-function objects(widget: Widget): LvglObject[] {
+/** Every object of the screen, in drawing order, for the options as they are, for buildNext to build. */
+function objects(widget: Widget): Waiting[] {
   const view = widget.view;
   const compact = widget.zone.w < COMPACT_UNDER;
-  const list: LvglObject[] = [
+  const list: Waiting[] = [];
+  const panels: LvglObject[] = [
     // The panel's fixed parts, grey, or dark red while live (armed, throttle on: the motor can spin), on full rates.
     {
       type: 'image',
@@ -852,7 +864,7 @@ function objects(widget: Widget): LvglObject[] {
       file: compact ? '/WIDGETS/Cockpit/panel-live-gx10.png' : '/WIDGETS/Cockpit/panel-live.png',
       visible: () => view.live && !view.practice,
     },
-    // Dark blue on practice rates (SC middle or down), live or not: the whole screen says which rates fly.
+    // Dark blue on practice rates (SF middle or down), live or not: the whole screen says which rates fly.
     {
       type: 'image',
       x: 0,
@@ -863,14 +875,15 @@ function objects(widget: Widget): LvglObject[] {
       visible: () => view.practice,
     },
   ];
-  // Each part's objects, moved to its place on the GX10's compact panel; a part it leaves out, left out.
+  for (const object of panels) list.push({object});
+  // Each part's objects, with its place on the GX10's compact panel; a part it leaves out, left out.
   const put = (part: string, ...objects: LvglObject[]) => {
     if (!compact) {
-      for (const object of objects) list.push(object);
+      for (const object of objects) list.push({object});
       return;
     }
     const place = COMPACT[part];
-    if (place !== undefined) for (const object of objects) list.push(moved(object, place));
+    if (place !== undefined) for (const object of objects) list.push({object, place});
   };
 
   // The warning lights: their boxes are in the panel picture, dark; a lit light fills its own.
@@ -1095,7 +1108,7 @@ function objects(widget: Widget): LvglObject[] {
   );
 
   // The curves, across their box beside the cell gauge and the cyclic, as the K110Cockpit draws them: the idle ups'
-  // throttle lines dim (flat: the ESC's governor holds a head speed for each), the one SE picks lit green with what S1
+  // throttle lines dim (flat: the ESC's governor holds a head speed for each), the one SB picks lit green with what S1
   // adds and a dot at the collective stick, the pitch curve flown over them in blue with a dot at the pitch sent, its
   // name, and the most pitch it gives either way.
   const flown = () => widget.curves[view.curve];
@@ -1246,16 +1259,18 @@ function objects(widget: Widget): LvglObject[] {
       RIGHT,
     ),
   );
-  // Practice rates on (SC middle or down): a blue frame round the whole screen.
+  // Practice rates on (SF middle or down): a blue frame round the whole screen.
   list.push({
-    type: 'rectangle',
-    x: 0,
-    y: 0,
-    w: compact ? COMPACT_W : 480,
-    h: compact ? COMPACT_H : 227,
-    thickness: 3,
-    color: BLUE,
-    visible: () => view.practice,
+    object: {
+      type: 'rectangle',
+      x: 0,
+      y: 0,
+      w: compact ? COMPACT_W : 480,
+      h: compact ? COMPACT_H : 227,
+      thickness: 3,
+      color: BLUE,
+      visible: () => view.practice,
+    },
   });
   return list;
 }
@@ -1277,6 +1292,8 @@ function create(zone: Zone, options: Options): Widget {
     sag: 0,
     sagAt: NEVER,
     lowAt: NEVER,
+    waiting: [],
+    built: 0,
     view: {
       live: false,
       motorOff: true,
@@ -1309,7 +1326,7 @@ function create(zone: Zone, options: Options): Widget {
       swung: -1,
     },
   };
-  update(widget, options);
+  // EdgeTX calls update() right after, which lists the screen's objects.
   return widget;
 }
 
@@ -1319,7 +1336,27 @@ function update(widget: Widget, options: Options): void {
   widget.curves = readCurves();
   look(widget);
   lvgl.clear();
-  lvgl.build(objects(widget));
+  widget.waiting = objects(widget);
+  widget.built = 0;
+}
+
+/** The next few objects of the screen, in drawing order, until all are there. */
+function buildNext(widget: Widget): void {
+  const waiting = widget.waiting;
+  if (widget.built >= waiting.length) return;
+  const batch: LvglObject[] = [];
+  const last = math.min(widget.built + BATCH, waiting.length);
+  for (let index = widget.built; index < last; index++) {
+    const {object, place} = waiting[index];
+    batch.push(place ? moved(object, place) : object);
+  }
+  widget.built = last;
+  // All built: the list is not needed any more.
+  if (last === waiting.length) {
+    widget.waiting = [];
+    widget.built = 0;
+  }
+  lvgl.build(batch);
 }
 
 function background(widget: Widget): void {
@@ -1342,6 +1379,7 @@ function practiceRate() {
 function refresh(widget: Widget): void {
   follow(widget);
   look(widget);
+  buildNext(widget);
   const now = getTime();
   if (now - widget.since >= 100) {
     widget.since = now;

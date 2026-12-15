@@ -4,6 +4,7 @@ logical switches (hold, disarmed, the "low rates" call), the mixes that send the
 sounds, the K110S's log, and the start-up switch check. SB and SF have 3 positions there:
 - hold (SB): throttle on only up; middle holds, as down does (L4 over -50 %), and "throttle cut" plays on leaving up;
 - arming (SF): armed only down, as SA was (L5 "under 1 %" already counts the middle as disarmed).
+gx10_swap.py then swaps them with their neighbours (hold SE, arming SC).
 At start-up the radio wants SF up (disarmed) and SB down (hold). Skips a model already changed (deploy.sh runs every
 script on the radio each time). Backs the files up first.
 Usage: gx10_switches.py <card folder> [<backup folder>]"""
@@ -24,8 +25,8 @@ for name in ['model20.yml', 'model21.yml']:
     raw = model.read_bytes().decode('utf-8')
     newline = '\r\n' if '\r\n' in raw else '\n'
     text = raw.replace('\r\n', '\n')
-    if '"SB0"' in text and 'name: "SF arm"' in text:
-        print(f'{name}: already on the GX10 switches (hold SB, arming SF)')
+    if 'name: "SC arm"' in text or ('"SB0"' in text and 'name: "SF arm"' in text):
+        print(f'{name}: already on the GX10 switches')
         continue
     assert not re.search(r'["!,]SB[0-2,"]', text), f'{name}: SB is already used'
     # The ones changed beyond a rename first, each exactly once.

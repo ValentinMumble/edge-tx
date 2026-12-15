@@ -50,13 +50,143 @@ local function __TS__SparseArraySpread(sparseArray)
 end
 -- End of Lua Library inline imports
 local ____exports = {}
-local output, button, clock, look, at, lineHeight, swing, armSwitch, label, dial, curveXs, curveAt, readShapes, moved, objects, update, practiceRate, MODES, PACKS, PACK_MAH, LOW_TIME, rgb, INK, MUTED, DIM, LABEL, DIGITS, GREEN, BLUE, AMBER, RED, UNLIT, EDGE, DARK_INK, TOP, BOTTOM, TILE_X, TILE_Y, TILE_W, TILE_H, TILE_STEP, clamp, GUARD_SWING, GUARD_TURN, GUARD_LONG, HINGE, LEVER_FLIP, LEVER_LONG, NUT, ease, toward, round, PLOT_X, PLOT_Y, PLOT_H, plotAt, percentOf, COMPACT, COMPACT_W, COMPACT_H, COMPACT_UNDER
-function output(index)
+local lineHeight, swing, label, practiceRate, GUARD_SWING, LEVER_FLIP, toward
+function lineHeight(font)
+    return font == TINSIZE and 12 or (font == SMLSIZE and 17 or (font == BOLD and 20 or 21))
+end
+function swing(view, armed)
+    local now = getTime()
+    local guard = armed and 1 or 0
+    local lever = view.lights[2].on and 1 or -1
+    local seconds = (now - view.swung) / 100
+    if view.swung < 0 or seconds > 0.5 then
+        view.guard = guard
+        view.lever = lever
+    else
+        view.guard = toward(view.guard, guard, seconds / GUARD_SWING)
+        view.lever = toward(view.lever, lever, 2 * seconds / LEVER_FLIP)
+    end
+    view.swung = now
+end
+function label(x, y, text, font, color, align)
+    if align == nil then
+        align = 0
+    end
+    local object = {
+        type = "label",
+        x = x,
+        y = y - math.floor(lineHeight(font) / 2),
+        text = text,
+        font = font,
+        color = color
+    }
+    if align == CENTER then
+        local width = 2 * math.min(80, x, 480 - x)
+        object.x = x - width / 2
+        object.w = width
+        object.align = CENTER
+    elseif align == RIGHT then
+        local width = math.min(160, x)
+        object.x = x - width
+        object.w = width
+        object.align = RIGHT
+    end
+    return object
+end
+function practiceRate()
+    local lines = model.getInputsCount(0)
+    do
+        local line = 0
+        while line < lines do
+            local found = model.getInput(0, line)
+            if found ~= nil and found.name == "Prac" then
+                return found.weight
+            end
+            line = line + 1
+        end
+    end
+    return 0
+end
+local name = "K110Cockpit"
+--- The K110S's whole screen (480 × 227, under the top bar), laid out exactly as the M2 EVO's Cockpit so nothing moves
+-- when switching models: each place shows the same thing, or the K110S's nearest one, as it has no telemetry.
+-- - The warning lights in the Cockpit's slots: SAFE (green) or ARMED (SC down), THR ON or OFF (SE), LOW RATE (SF middle,
+--   practice rates) or LEVEL (SF down, 6G on them), RESCUE while SH is held (k110s_rescue.py: 6G, then a climb), TELE always dark (it has no
+--   telemetry), LOW BATT once the Pack timer has under 30 s left; "battery 50 %" and two buzzes once it is past half;
+--   the panel turns dark red while the motor can spin.
+-- - The throttle as a quadrant: a detent per idle up (LOW, IU2, IU3, at the throttle each gives at mid stick, from the
+--   model's curves), CUT at its foot guarded in hold, the lever at the motor output (CH3); the collective at CH6
+--   against a degree scale.
+-- - The Pack timer (timer 1, counting down from 4:00 as fast as CH9 says: a second a second at 90 % throttle) as the
+--   fuel gauge, the time left in its window and how fast it counts under it; the pack the 6-position buttons pick
+--   under the gauge, as on the Cockpit (the sortie's time is in the top bar).
+-- - The data plate; the throttle curves where the Cockpit draws its pitch curve (Low RPM, IU2 and IU3, the one SB
+--   picks lit, with a dot at the throttle stick), and that idle up's pitch curve over them in blue (CPL in Low RPM,
+--   the stick straight in IU2 and IU3), with a dot at the pitch sent; the idle ups as three tiles where the Cockpit
+--   has its cell gauge, in SB's order (LOW up, IU2 middle, IU3 down), the one picked lit; the cyclic and the rudder.
+-- Built as the Cockpit is, from EdgeTX's LVGL objects over two pictures of what never moves (scripts/cockpit-panel.mjs
+-- draws both widgets' panels at the same positions); the curves are read again once a second, so a change made on the
+-- radio shows.
+local options = {{
+    "PitchRange",
+    VALUE,
+    12,
+    1,
+    20
+}}
+--- SB up, middle, down: the curves are the model's CH3 and CH6 lines' (k110s_iu1_low.py, k110s_idle_pitch.py).
+local MODES = {{word = "LOW", curve = "Low", fallback = 55, pitch = "CPL"}, {word = "IU2", curve = "IU2", fallback = 70, pitch = "CP2"}, {word = "IU3", curve = "IU3", fallback = 90, pitch = "CP3"}}
+--- The packs by 6-position button, as Flightdown has them for the K110S: the three XK 1S 450 mAh on 1, 2 and 3.
+local PACKS = {"XK 1", "XK 2", "XK 3"}
+local PACK_MAH = 450
+--- mAhRe's battery calls, as the Cockpit says them on the M2 EVO: "battery 50 %" at HALF_FLOWN.
+local HALF_SOUND = "/WIDGETS/mAhRe/sounds/Bat50L.wav"
+--- Seconds flown (on the Pack timer) when a pack is half used: its resting volts after landing, 8 packs on 24 to 26 Nov
+-- 2026, used 10.6 to 15.3 % a minute of flying, half by about 3:20 flown hard and 4:30 gently.
+local HALF_FLOWN = 210
+--- Under this many seconds left on the Pack timer, LOW BATT lights (it has no telemetry to tell).
+local LOW_TIME = 30
+local function rgb(color)
+    return lcd.RGB(color)
+end
+local INK = rgb(15330543)
+local MUTED = rgb(10134445)
+local DIM = rgb(7041916)
+local LABEL = rgb(13225683)
+local DIGITS = rgb(8191922)
+local GREEN = rgb(5230987)
+--- The pitch curve and its dot, over the green throttle curves.
+local BLUE = rgb(7124223)
+local AMBER = 16756768
+local RED = 16731471
+local UNLIT = rgb(5067351)
+local EDGE = rgb(3816768)
+local DARK_INK = 1315860
+--- The lever gates run from y 42 (top) to 198 (bottom), as in the panel picture.
+local TOP = 55
+local BOTTOM = 198
+--- The idle up tiles, as in the panel picture: one over the other where the Cockpit has its cell gauge.
+local TILE_X = 412
+local TILE_Y = 92
+local TILE_W = 60
+local TILE_H = 19
+local TILE_STEP = 21
+--- A channel's output (from 0), its reversal undone (the K110S reverses none of CH3, CH6 and CH9).
+local function output(index)
     local value = getOutputValue(index)
     local ____opt_0 = model.getOutput(index)
     return (____opt_0 and ____opt_0.revert) == 1 and -value or value
 end
-function button()
+local function clamp(value, low, high)
+    return math.max(
+        low,
+        math.min(high, value)
+    )
+end
+--- The pack button pressed, 1 to 6: on the GX10 the one of SW1 to SW6 that is on (one group, one always on), on the
+-- TX16S its 6-position buttons ("6pos" in Lua, "P2" in its logs, -1024 to 1024 in six steps). Each radio reads the
+-- other's names as 0.
+local function button()
     do
         local index = 1
         while index <= 6 do
@@ -72,18 +202,35 @@ function button()
         6
     )
 end
-function clock(seconds)
+GUARD_SWING = 0.3
+local GUARD_TURN = 108.5 * math.pi / 180
+local GUARD_LONG = 22
+local HINGE = 12
+LEVER_FLIP = 0.15
+local LEVER_LONG = 9
+local NUT = 23
+--- Slow in, slow out: a share of a move (0 to 1) as drawn.
+local function ease(share)
+    return share * share * (3 - 2 * share)
+end
+toward = function(from, to, step) return from < to and math.min(to, from + step) or math.max(to, from - step) end
+local function round(value)
+    return math.floor(value + 0.5)
+end
+--- A timer's seconds as the radio shows them: 3:42, -0:12 once past zero, 1h07 past an hour.
+local function clock(seconds)
     local whole = math.floor(math.abs(seconds))
     local hours = math.floor(whole / 3600)
     local minutes = math.floor(whole % 3600 / 60)
     local sign = seconds < 0 and "-" or ""
     return hours > 0 and ((sign .. tostring(hours)) .. "h") .. string.format("%02d", minutes) or ((sign .. tostring(minutes)) .. ":") .. string.format("%02d", whole % 60)
 end
-function look(widget)
+--- Works out what the screen shows now, once, for the objects to read.
+local function look(widget)
     local view = widget.view
-    local armed = getValue("sf") == 1024
-    view.hold = getValue("sb") ~= -1024
-    local mode = getValue("se")
+    local armed = getValue("sc") == 1024
+    view.hold = getValue("se") ~= -1024
+    local mode = getValue("sb")
     view.idle = mode <= -512 and 1 or (mode >= 512 and 3 or 2)
     view.motorOff = view.hold or not armed
     view.live = not view.motorOff
@@ -91,7 +238,7 @@ function look(widget)
     view.throttle = (output(2) + 1024) / 2048 * 100
     view.degrees = output(5) / 1024 * (widget.options.PitchRange or 12)
     view.collective = output(5) / 1024 * 100
-    view.practice = getValue("sc") > -1024
+    view.practice = getValue("sf") > -1024
     view.practiceRate = view.practice and practiceRate() or 0
     view.aileron = getValue("ail")
     view.elevator = getValue("ele")
@@ -128,7 +275,7 @@ function look(widget)
     local rescue = getValue("sh") > 0
     set(
         2,
-        getValue("sc") >= 1024 and "LEVEL" or "LOW RATE",
+        getValue("sf") >= 1024 and "LEVEL" or "LOW RATE",
         view.practice,
         3896745,
         16777215
@@ -150,31 +297,23 @@ function look(widget)
     )
     swing(view, armed)
 end
-function at(centerX, centerY, radius, angle)
+--- A point at `radius` from a centre, at `angle` degrees clockwise from 12 o'clock.
+local function at(centerX, centerY, radius, angle)
     local radians = angle * math.pi / 180
     return {
         math.floor(centerX + math.sin(radians) * radius + 0.5),
         math.floor(centerY - math.cos(radians) * radius + 0.5)
     }
 end
-function lineHeight(font)
-    return font == TINSIZE and 12 or (font == SMLSIZE and 17 or (font == BOLD and 20 or 21))
-end
-function swing(view, armed)
-    local now = getTime()
-    local guard = armed and 1 or 0
-    local lever = view.lights[2].on and 1 or -1
-    local seconds = (now - view.swung) / 100
-    if view.swung < 0 or seconds > 0.5 then
-        view.guard = guard
-        view.lever = lever
-    else
-        view.guard = toward(view.guard, guard, seconds / GUARD_SWING)
-        view.lever = toward(view.lever, lever, 2 * seconds / LEVER_FLIP)
-    end
-    view.swung = now
-end
-function armSwitch(view)
+--- Arming (SC) and the throttle (SE) as one guarded toggle switch, as on an aircraft's switch panel, in its box across
+-- the top left, the box lit as a warning light: green SAFE, amber ARMED, red THR ON (the motor can spin). On a black
+-- plate, a chrome bat lever on its nut, up ON (throttle on), down OFF; the red guard closed over it while SAFE (its
+-- hinge bar and pivots on top, a ridge down its middle), flipped up off it once ARMED; disarmed with the throttle on,
+-- UNARMED with THR ON small under it, in amber, not safe, the lever's ball peeking over the closed guard. The word
+-- after it. The guard swings and the lever flips (swing): the guard turns on its hinge towards the eye, its face
+-- shortening and darkening, edge-on halfway, then its inside rising above the hinge; the lever's bat shortens into the
+-- nut and grows out of its other side. Only rectangles, circles and labels, shown, hidden, moved and sized.
+local function armSwitch(view)
     local lights = view.lights
     local function armed()
         return lights[1].word == "ARMED"
@@ -647,32 +786,8 @@ function armSwitch(view)
         )
     }
 end
-function label(x, y, text, font, color, align)
-    if align == nil then
-        align = 0
-    end
-    local object = {
-        type = "label",
-        x = x,
-        y = y - math.floor(lineHeight(font) / 2),
-        text = text,
-        font = font,
-        color = color
-    }
-    if align == CENTER then
-        local width = 2 * math.min(80, x, 480 - x)
-        object.x = x - width / 2
-        object.w = width
-        object.align = CENTER
-    elseif align == RIGHT then
-        local width = math.min(160, x)
-        object.x = x - width
-        object.w = width
-        object.align = RIGHT
-    end
-    return object
-end
-function dial(spec)
+--- The big round instrument's figures, name, needle and hub (0 to 100): its face and window are in the panel.
+local function dial(spec)
     local ____spec_8 = spec
     local x = ____spec_8.centerX
     local y = ____spec_8.centerY
@@ -737,7 +852,19 @@ function dial(spec)
     }
     return objects
 end
-function curveXs(curve)
+--- The curves' plot (its box and cross are in the panel picture): centre and half sizes, -100 to 100 each way.
+local PLOT_X = 363
+local PLOT_Y = 157
+local PLOT_W = 38
+local PLOT_H = 44
+local function plotAt(across, up)
+    return {
+        PLOT_X + math.floor(clamp(across, -100, 100) / 100 * PLOT_W + 0.5),
+        PLOT_Y - math.floor(clamp(up, -100, 100) / 100 * PLOT_H + 0.5)
+    }
+end
+--- Where a curve's points sit across: its own x (ends included), else evenly from -100 to 100.
+local function curveXs(curve)
     local xs = {}
     do
         local index = 0
@@ -748,7 +875,8 @@ function curveXs(curve)
     end
     return xs
 end
-function curveAt(curve, across)
+--- A curve's value at `across` (%): its points joined straight, as the mixer applies it.
+local function curveAt(curve, across)
     local xs = curveXs(curve)
     do
         local index = 1
@@ -763,7 +891,14 @@ function curveAt(curve, across)
     end
     return 0
 end
-function readShapes(widget)
+--- A motor curve's value (-100 to 100) as throttle (0 to 100 %).
+local function percentOf(value)
+    return round((value + 100) / 2)
+end
+--- Reads the idle ups' curves from the model (EdgeTX keeps 32, found by name) and works out what the screen draws from
+-- them: each curve's line, its level, lowest and highest, and its label, over the highest curve and under the others,
+-- where they spread at three quarters of the stick.
+local function readShapes(widget)
     local curves = {}
     do
         local index = 0
@@ -860,7 +995,108 @@ function readShapes(widget)
         end
     )
 end
-function moved(object, place, inside)
+local COMPACT = {
+    arm = {
+        fromX = 16,
+        fromY = 5,
+        w = 146,
+        h = 31,
+        toX = 4,
+        toY = 6,
+        scale = 1
+    },
+    light2 = {
+        fromX = 166,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 164,
+        toY = 3,
+        scale = 1
+    },
+    light3 = {
+        fromX = 241,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 239,
+        toY = 3,
+        scale = 1
+    },
+    light4 = {
+        fromX = 316,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 164,
+        toY = 22,
+        scale = 1
+    },
+    light5 = {
+        fromX = 391,
+        fromY = 5,
+        w = 71,
+        h = 17,
+        toX = 239,
+        toY = 22,
+        scale = 1
+    },
+    levers = {
+        fromX = 12,
+        fromY = 40,
+        w = 128,
+        h = 181,
+        toX = 3,
+        toY = 58,
+        scale = 0.7
+    },
+    gauge = {
+        fromX = 146,
+        fromY = 40,
+        w = 160,
+        h = 177,
+        toX = 94,
+        toY = 46,
+        scale = 0.875
+    },
+    platePicture = {
+        fromX = 324,
+        fromY = 33,
+        w = 66,
+        h = 44,
+        toX = 251,
+        toY = 48,
+        scale = 0.8
+    },
+    plateText = {
+        fromX = 396,
+        fromY = 30,
+        w = 74,
+        h = 50,
+        toX = 245,
+        toY = 78,
+        scale = 1
+    },
+    cyclic = {
+        fromX = 414,
+        fromY = 153,
+        w = 52,
+        h = 67,
+        toX = 256,
+        toY = 134,
+        scale = 1
+    }
+}
+--- The compact panel's size, and the zone width under which a widget draws it.
+local COMPACT_W = 320
+local COMPACT_H = 204
+local COMPACT_UNDER = 400
+--- How many objects a refresh builds. EdgeTX stops a widget at 20,000 Lua steps a call ("CPU limit"), and moving every
+-- object to the compact panel and building it in create() took over that: update() lists them, refresh() builds a few.
+local BATCH = 8
+--- An object moved to its part's place on the compact panel: its position, size, radius, line width and points, now or
+-- as its functions give them; a box's children (placed inside it) only scaled.
+local function moved(object, place, inside)
     if inside == nil then
         inside = false
     end
@@ -950,11 +1186,13 @@ function moved(object, place, inside)
     end
     return copy
 end
-function objects(widget)
+--- Every object of the screen, in drawing order, for buildNext to build.
+local function objects(widget)
     local view = widget.view
     local compact = widget.zone.w < COMPACT_UNDER
     local shapes = widget.shapes
-    local list = {
+    local list = {}
+    local panels = {
         {
             type = "image",
             x = 0,
@@ -982,18 +1220,21 @@ function objects(widget)
             visible = function() return view.practice end
         }
     }
+    for ____, object in ipairs(panels) do
+        list[#list + 1] = {object = object}
+    end
     local function put(part, ...)
         local objects = {...}
         if not compact then
             for ____, object in ipairs(objects) do
-                list[#list + 1] = object
+                list[#list + 1] = {object = object}
             end
             return
         end
         local place = COMPACT[part]
         if place ~= nil then
             for ____, object in ipairs(objects) do
-                list[#list + 1] = moved(object, place)
+                list[#list + 1] = {object = object, place = place}
             end
         end
     end
@@ -1649,7 +1890,7 @@ function objects(widget)
             RIGHT
         )
     )
-    list[#list + 1] = {
+    list[#list + 1] = {object = {
         type = "rectangle",
         x = 0,
         y = 0,
@@ -1658,204 +1899,9 @@ function objects(widget)
         thickness = 3,
         color = BLUE,
         visible = function() return view.practice end
-    }
+    }}
     return list
 end
-function update(widget, options)
-    widget.options = options
-    readShapes(widget)
-    look(widget)
-    lvgl.clear()
-    lvgl.build(objects(widget))
-end
-function practiceRate()
-    local lines = model.getInputsCount(0)
-    do
-        local line = 0
-        while line < lines do
-            local found = model.getInput(0, line)
-            if found ~= nil and found.name == "Prac" then
-                return found.weight
-            end
-            line = line + 1
-        end
-    end
-    return 0
-end
-local name = "K110Cockpit"
---- The K110S's whole screen (480 × 227, under the top bar), laid out exactly as the M2 EVO's Cockpit so nothing moves
--- when switching models: each place shows the same thing, or the K110S's nearest one, as it has no telemetry.
--- - The warning lights in the Cockpit's slots: SAFE (green) or ARMED (SF down), THR ON or OFF (SB), LOW RATE (SC middle,
---   practice rates) or LEVEL (SC down, 6G on them), RESCUE while SH is held (k110s_rescue.py: 6G, then a climb), TELE always dark (it has no
---   telemetry), LOW BATT once the Pack timer has under 30 s left; "battery 50 %" and two buzzes once it is past half;
---   the panel turns dark red while the motor can spin.
--- - The throttle as a quadrant: a detent per idle up (LOW, IU2, IU3, at the throttle each gives at mid stick, from the
---   model's curves), CUT at its foot guarded in hold, the lever at the motor output (CH3); the collective at CH6
---   against a degree scale.
--- - The Pack timer (timer 1, counting down from 4:00 as fast as CH9 says: a second a second at 90 % throttle) as the
---   fuel gauge, the time left in its window and how fast it counts under it; the pack the 6-position buttons pick
---   under the gauge, as on the Cockpit (the sortie's time is in the top bar).
--- - The data plate; the throttle curves where the Cockpit draws its pitch curve (Low RPM, IU2 and IU3, the one SE
---   picks lit, with a dot at the throttle stick), and that idle up's pitch curve over them in blue (CPL in Low RPM,
---   the stick straight in IU2 and IU3), with a dot at the pitch sent; the idle ups as three tiles where the Cockpit
---   has its cell gauge, in SE's order (LOW up, IU2 middle, IU3 down), the one picked lit; the cyclic and the rudder.
--- Built as the Cockpit is, from EdgeTX's LVGL objects over two pictures of what never moves (scripts/cockpit-panel.mjs
--- draws both widgets' panels at the same positions); the curves are read again once a second, so a change made on the
--- radio shows.
-local options = {{
-    "PitchRange",
-    VALUE,
-    12,
-    1,
-    20
-}}
-MODES = {{word = "LOW", curve = "Low", fallback = 55, pitch = "CPL"}, {word = "IU2", curve = "IU2", fallback = 70, pitch = "CP2"}, {word = "IU3", curve = "IU3", fallback = 90, pitch = "CP3"}}
-PACKS = {"XK 1", "XK 2", "XK 3"}
-PACK_MAH = 450
---- mAhRe's battery calls, as the Cockpit says them on the M2 EVO: "battery 50 %" at HALF_FLOWN.
-local HALF_SOUND = "/WIDGETS/mAhRe/sounds/Bat50L.wav"
---- Seconds flown (on the Pack timer) when a pack is half used: its resting volts after landing, 8 packs on 24 to 26 Nov
--- 2026, used 10.6 to 15.3 % a minute of flying, half by about 3:20 flown hard and 4:30 gently.
-local HALF_FLOWN = 210
-LOW_TIME = 30
-rgb = function(color) return lcd.RGB(color) end
-INK = rgb(15330543)
-MUTED = rgb(10134445)
-DIM = rgb(7041916)
-LABEL = rgb(13225683)
-DIGITS = rgb(8191922)
-GREEN = rgb(5230987)
-BLUE = rgb(7124223)
-AMBER = 16756768
-RED = 16731471
-UNLIT = rgb(5067351)
-EDGE = rgb(3816768)
-DARK_INK = 1315860
-TOP = 55
-BOTTOM = 198
-TILE_X = 412
-TILE_Y = 92
-TILE_W = 60
-TILE_H = 19
-TILE_STEP = 21
-clamp = function(value, low, high) return math.max(
-    low,
-    math.min(high, value)
-) end
-GUARD_SWING = 0.3
-GUARD_TURN = 108.5 * math.pi / 180
-GUARD_LONG = 22
-HINGE = 12
-LEVER_FLIP = 0.15
-LEVER_LONG = 9
-NUT = 23
-ease = function(share) return share * share * (3 - 2 * share) end
-toward = function(from, to, step) return from < to and math.min(to, from + step) or math.max(to, from - step) end
-round = function(value) return math.floor(value + 0.5) end
-PLOT_X = 363
-PLOT_Y = 157
-local PLOT_W = 38
-PLOT_H = 44
-plotAt = function(across, up) return {
-    PLOT_X + math.floor(clamp(across, -100, 100) / 100 * PLOT_W + 0.5),
-    PLOT_Y - math.floor(clamp(up, -100, 100) / 100 * PLOT_H + 0.5)
-} end
-percentOf = function(value) return round((value + 100) / 2) end
-COMPACT = {
-    arm = {
-        fromX = 16,
-        fromY = 5,
-        w = 146,
-        h = 31,
-        toX = 4,
-        toY = 6,
-        scale = 1
-    },
-    light2 = {
-        fromX = 166,
-        fromY = 5,
-        w = 71,
-        h = 17,
-        toX = 164,
-        toY = 3,
-        scale = 1
-    },
-    light3 = {
-        fromX = 241,
-        fromY = 5,
-        w = 71,
-        h = 17,
-        toX = 239,
-        toY = 3,
-        scale = 1
-    },
-    light4 = {
-        fromX = 316,
-        fromY = 5,
-        w = 71,
-        h = 17,
-        toX = 164,
-        toY = 22,
-        scale = 1
-    },
-    light5 = {
-        fromX = 391,
-        fromY = 5,
-        w = 71,
-        h = 17,
-        toX = 239,
-        toY = 22,
-        scale = 1
-    },
-    levers = {
-        fromX = 12,
-        fromY = 40,
-        w = 128,
-        h = 181,
-        toX = 3,
-        toY = 58,
-        scale = 0.7
-    },
-    gauge = {
-        fromX = 146,
-        fromY = 40,
-        w = 160,
-        h = 177,
-        toX = 94,
-        toY = 46,
-        scale = 0.875
-    },
-    platePicture = {
-        fromX = 324,
-        fromY = 33,
-        w = 66,
-        h = 44,
-        toX = 251,
-        toY = 48,
-        scale = 0.8
-    },
-    plateText = {
-        fromX = 396,
-        fromY = 30,
-        w = 74,
-        h = 50,
-        toX = 245,
-        toY = 78,
-        scale = 1
-    },
-    cyclic = {
-        fromX = 414,
-        fromY = 153,
-        w = 52,
-        h = 67,
-        toX = 256,
-        toY = 134,
-        scale = 1
-    }
-}
-COMPACT_W = 320
-COMPACT_H = 204
-COMPACT_UNDER = 400
 local function create(zone, options)
     local lights = {}
     do
@@ -1883,6 +1929,8 @@ local function create(zone, options)
         practice = {},
         since = getTime(),
         halfSaid = false,
+        waiting = {},
+        built = 0,
         view = {
             live = false,
             motorOff = true,
@@ -1910,8 +1958,41 @@ local function create(zone, options)
             swung = -1
         }
     }
-    update(widget, options)
     return widget
+end
+--- New options (the pitch range): the screen built again for them.
+local function update(widget, options)
+    widget.options = options
+    readShapes(widget)
+    look(widget)
+    lvgl.clear()
+    widget.waiting = objects(widget)
+    widget.built = 0
+end
+--- The next few objects of the screen, in drawing order, until all are there.
+local function buildNext(widget)
+    local waiting = widget.waiting
+    if widget.built >= #waiting then
+        return
+    end
+    local batch = {}
+    local last = math.min(widget.built + BATCH, #waiting)
+    do
+        local index = widget.built
+        while index < last do
+            local ____waiting_index_14 = waiting[index + 1]
+            local object = ____waiting_index_14.object
+            local place = ____waiting_index_14.place
+            batch[#batch + 1] = place and moved(object, place) or object
+            index = index + 1
+        end
+    end
+    widget.built = last
+    if last == #waiting then
+        widget.waiting = {}
+        widget.built = 0
+    end
+    lvgl.build(batch)
 end
 --- What runs whether the screen shows or not: once the Pack timer has counted HALF_FLOWN, "battery 50 %" and two
 -- buzzes, as on the Cockpit; a reset timer (disarmed: a new pack) says it again.
@@ -1939,6 +2020,7 @@ end
 local function refresh(widget)
     follow(widget)
     look(widget)
+    buildNext(widget)
     local now = getTime()
     if now - widget.since >= 100 then
         widget.since = now

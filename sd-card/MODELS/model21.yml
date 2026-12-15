@@ -296,7 +296,7 @@ mixData:
    flightModes: 000000000
    weight: 100
    offset: 0
-   swtch: "!SC0"
+   swtch: "!SF0"
    curve: 
       type: 3
       value: 5
@@ -392,7 +392,7 @@ mixData:
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "SF"
+   name: "SC"
  -
    destCh: 9
    srcRaw: "MAX"
@@ -404,12 +404,12 @@ mixData:
    flightModes: 000000000
    weight: 100
    offset: 0
-   swtch: "SF2"
+   swtch: "SC2"
    delayUp: 0
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "SF arm"
+   name: "SC arm"
  -
    destCh: 10
    srcRaw: "MAX"
@@ -426,7 +426,7 @@ mixData:
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "SB"
+   name: "SE"
  -
    destCh: 10
    srcRaw: "MAX"
@@ -438,12 +438,12 @@ mixData:
    flightModes: 000000000
    weight: 100
    offset: 0
-   swtch: "SB0"
+   swtch: "SE0"
    delayUp: 0
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "SB on"
+   name: "SE on"
 limitData: 
    0:
       min: 0
@@ -516,7 +516,7 @@ expoData:
    srcRaw: "Ail"
    weight: 55
    offset: 0
-   swtch: "!SC0"
+   swtch: "!SF0"
    curve: 
       type: 1
       value: 35
@@ -544,7 +544,7 @@ expoData:
    srcRaw: "Ele"
    weight: 55
    offset: 0
-   swtch: "!SC0"
+   swtch: "!SF0"
    curve: 
       type: 1
       value: 35
@@ -583,7 +583,7 @@ expoData:
    srcRaw: "Rud"
    weight: 65
    offset: 0
-   swtch: "!SC0"
+   swtch: "!SF0"
    curve: 
       type: 1
       value: 30
@@ -714,7 +714,7 @@ points:
 logicalSw: 
    0:
       func: FUNC_VNEG
-      def: "SE,0"
+      def: "SB,0"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -722,7 +722,7 @@ logicalSw:
       duration: 0
    1:
       func: FUNC_VEQUAL
-      def: "SE,0"
+      def: "SB,0"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -730,7 +730,7 @@ logicalSw:
       duration: 0
    2:
       func: FUNC_VPOS
-      def: "SE,0"
+      def: "SB,0"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -738,7 +738,7 @@ logicalSw:
       duration: 0
    3:
       func: FUNC_VPOS
-      def: "SB,-50"
+      def: "SE,-50"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -746,7 +746,7 @@ logicalSw:
       duration: 0
    4:
       func: FUNC_VNEG
-      def: "SF,1"
+      def: "SC,1"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -754,7 +754,7 @@ logicalSw:
       duration: 0
    5:
       func: FUNC_VPOS
-      def: "SC,0"
+      def: "SF,0"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -786,7 +786,7 @@ logicalSw:
       duration: 0
    10:
       func: FUNC_AND
-      def: "SF2,!SC0"
+      def: "SC2,!SF0"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -798,39 +798,39 @@ customFn:
       func: RESET
       def: "Tmr1,1"
    1:
-      swtch: "SB0"
+      swtch: "SE0"
       func: PLAY_TRACK
       def: "thract,1,1x"
    2:
-      swtch: "!SB0"
+      swtch: "!SE0"
       func: PLAY_TRACK
       def: "thrcut,1,1x"
    3:
-      swtch: "SC0"
+      swtch: "SF0"
       func: PLAY_TRACK
       def: "gyroff,1,1x"
    4:
-      swtch: "SC2"
+      swtch: "SF2"
       func: PLAY_TRACK
       def: "gyron,1,1x"
    5:
-      swtch: "SE0"
+      swtch: "SB0"
       func: PLAY_TRACK
       def: "fm-id1,1,1x"
    6:
-      swtch: "SE1"
+      swtch: "SB1"
       func: PLAY_TRACK
       def: "fm-id2,1,1x"
    7:
-      swtch: "SE2"
+      swtch: "SB2"
       func: PLAY_TRACK
       def: "fm-pwr,1,1x"
    8:
-      swtch: "SF2"
+      swtch: "SC2"
       func: PLAY_TRACK
       def: "armed,1,1x"
    9:
-      swtch: "!SF2"
+      swtch: "!SC2"
       func: PLAY_TRACK
       def: "disarm,1,1x"
    10:
@@ -845,14 +845,26 @@ customFn:
       swtch: "SH2"
       func: PLAY_TRACK
       def: "lq,1,1x"
+   13:
+      swtch: "SC2"
+      func: HAPTIC
+      def: "0,1,1x"
+   14:
+      swtch: "SA2"
+      func: PLAY_VALUE
+      def: "Tmr1,1,1x"
+   15:
+      swtch: "ON"
+      func: RGB_LED
+      def: "heli,1,On"
 thrTraceSrc: ch(8)
 switchWarning: 
    SB:
-      pos: down
+      pos: up
    SC:
       pos: up
    SE:
-      pos: up
+      pos: down
    SF:
       pos: up
 rssiSource: none
@@ -941,11 +953,11 @@ topbarData:
                0:
                   type: Source
                   value: 
-                     source: SE
+                     source: SB
                1:
                   type: Source
                   value: 
-                     source: SC
+                     source: SF
                2:
                   type: Source
                   value: 
@@ -957,6 +969,14 @@ topbarData:
       1:
          widgetName: "Timers"
          widgetData: 
+      3:
+         widgetName: "Date Time"
+         widgetData: 
+            options: 
+               0:
+                  type: Color
+                  value: 
+                     color: COLIDX1
       4:
          widgetName: "Radio Info"
          widgetData: 

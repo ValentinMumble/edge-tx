@@ -4,29 +4,29 @@ M2 EVO, before flying
 =Heli still while the pack goes in (gyro)
 =Pack button set to the pack in it
 =S1 at the middle
-=SA safe, SF on hold
+=SC safe, SE on hold
 =Tilt it: the swash fights back
 
 CALIBRATION FLIGHT, the tail
 25 Nov: the rudder never stayed at
 full stick, so redo it like this.
-SB down starts a mark, SB up ends
-it. One move a mark, SB up after
-each. Gone wrong: SB down-up twice.
+SD held is a mark, let go ends it.
+One move a mark. Gone wrong: press
+SD twice.
 A full 700 or 750 mAh pack.
-Before: S1 mid, SC SB up, SG down
-(normal rates, not practice).
+Before: S1 mid, SF up
+(full rates).
 
 Tail-in, hover at about 7 m, IU2
-1 SB down, hover 10 s, hands
-  still, SB up
-2 SB down, rudder fully right and
+1 SD held, hover 10 s, hands
+  still, SD off
+2 SD held, rudder fully right and
   held, 3 turns counted, let go,
-  SB up
+  SD off
 3 Step 2 with left rudder
 4 No speed, 7 m or higher
-5 SB down, back flip at half
-  stick, level, SB up. Three
+5 SD held, back flip at half
+  stick, level, SD off. Three
   times, each its own mark.
 6 Last minute of the pack: step 1
 7 Land. Tell Claude if a count

@@ -8,17 +8,20 @@
 #   back in their slots; the log kept going while armed; S1 a -20 to +20% knob (10 in idle up 3), with a start warning
 #   for it at the middle; the idle ups' head speeds; the K110S model when the card has none, its idle up 1 made Low
 #   RPM (SB freed), its log started once the motor may run for 3 s, its one cockpit screen and its cut-out picture;
-# - the GX10's switches (gx10_switches.py): throttle hold on SB, arming on SF;
+# - the GX10's switches (gx10_switches.py): throttle hold and arming off SF and SA, then
+#   (gx10_swap.py) hold on SE, idle ups on SB, arming on SC, low rates and self-level on SF;
 # - the widgets built from src/ (widgets.json says which folder each goes in) and the edited mAhRe, from the repo's
 #   card, with their pictures (`npm run build` puts the built ones there, and the cockpits' panel pictures).
-# - the GX10's models (gx10_model.py): the 4-in-1 in the back bay, SW1 to SW6 the pack buttons, S1 named SL1;
+# - the GX10's models (gx10_model.py): the 4-in-1 in the back bay, SW1 to SW6 the pack buttons, the date and time in the top
+#   bar (gx10_clock.py), S1 under the radio's name
+#   for it, the volume on S2 and the Cockpit theme (in RADIO/radio.yml, the only settings of the radio's own it changes);
 # - on a radio with no M2 EVO yet (a new GX10), a first install: the repo's two models, their pictures, the sounds they
 #   play and the mAhRe widget's sounds, before the rest; the radio's own settings (RADIO/radio.yml) are never copied.
 # Backs up the models, the radio settings, the widgets and the picture it replaces first, in backups/<today>, and lists
 # at the end any model that still differs from the repo's: changed on the radio since, to bring into the repo.
-# Usage: deploy.sh [<the radio's drive>], "/Volumes/NO NAME" when not given (the TX16S's card).
+# Usage: deploy.sh [<the radio's drive>], /Volumes/GX10 when not given (a new radio's is "/Volumes/NO NAME").
 set -euo pipefail
-card="${1:-/Volumes/NO NAME}"
+card="${1:-/Volumes/GX10}"
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(cd "$here/.." && pwd)"
 backup="$repo/backups/$(date +%F)"
@@ -63,8 +66,8 @@ if [ -n "$first" ]; then
 fi
 
 # The TX16S-era model scripts, run only while the models are still on its switches: once gx10_switches.py has moved
-# them (hold on SB, arming on SF), they no longer find what they look for.
-if grep -q 'name: "SF arm"' "$card/MODELS/model20.yml"; then
+# them, they no longer find what they look for.
+if grep -qE 'name: "S[CF] arm"' "$card/MODELS/model20.yml"; then
   echo "The models are on the GX10's switches: the TX16S-era model scripts skipped"
 else
   python3 -I "$here/cell_alarm.py" "$card/MODELS/model20.yml"
@@ -81,7 +84,6 @@ else
   python3 -I "$here/cell_alarm_off.py" "$card/MODELS/model20.yml"
   python3 -I "$here/rescue_delay.py" "$card/MODELS/model20.yml"
   python3 -I "$here/sensor_ids.py" "$card/MODELS/model20.yml"
-  python3 -I "$here/cockpit_theme.py" "$card"
   python3 -I "$here/topbar_timers.py" "$card/MODELS/model20.yml"
   python3 -I "$here/continuous_log.py" "$card/MODELS/model20.yml"
   python3 -I "$here/s1_knob.py" "$card/MODELS/model20.yml"
@@ -124,7 +126,16 @@ else
   python3 -I "$here/practice_on_sc.py" "$card"
 fi
 python3 -I "$here/gx10_switches.py" "$card" "$backup"
+python3 -I "$here/gx10_swap.py" "$card" "$backup"
 python3 -I "$here/gx10_model.py" "$card" "$backup"
+python3 -I "$here/gx10_clock.py" "$card" "$backup"
+# The stick lights, then the functions that use them.
+mkdir -p "$card/SCRIPTS/RGBLED"
+cp -X "$repo/sd-card/SCRIPTS/RGBLED/heli.lua" "$card/SCRIPTS/RGBLED/"
+rm -f "$card/SCRIPTS/RGBLED/heli.luac"
+python3 -I "$here/gx10_calls.py" "$card" "$backup"
+cp -X "$repo/sd-card/MODELS/M2_EVO.txt" "$repo/sd-card/MODELS/K110S.txt" "$card/MODELS/"
+python3 -I "$here/cockpit_theme.py" "$card" "$backup"
 
 for folder in $folders; do
   mkdir -p "$card/WIDGETS/$folder"

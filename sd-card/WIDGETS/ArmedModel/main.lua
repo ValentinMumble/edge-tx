@@ -280,8 +280,8 @@ local function picture(widget, file, width, height)
     end
     return widget.picture
 end
---- A switch's light: a small pill with a lamp, lit in `color` when on, dark when off, and what it is for ("SF ARM"),
--- cut to the switch's name ("SF") when the pill is too narrow for both.
+--- A switch's light: a small pill with a lamp, lit in `color` when on, dark when off, and what it is for ("SC ARM"),
+-- cut to the switch's name ("SC") when the pill is too narrow for both.
 local function switchLight(x, y, width, label, on, color, background)
     lcd.drawFilledRectangle(
         x,
@@ -375,7 +375,7 @@ local function draw(widget, width, height)
             6,
             28,
             pill,
-            "SF ARM",
+            "SC ARM",
             isArmed,
             16756768,
             state.fill
@@ -384,7 +384,7 @@ local function draw(widget, width, height)
             10 + pill,
             28,
             pill,
-            "SB THR",
+            "SE THR",
             isThrottleActive,
             16734815,
             state.fill
@@ -422,7 +422,7 @@ local function draw(widget, width, height)
                 x,
                 math.floor(height / 2) + 4,
                 54,
-                "SF ARM",
+                "SC ARM",
                 isArmed,
                 16756768,
                 state.fill
@@ -431,7 +431,7 @@ local function draw(widget, width, height)
                 x + 58,
                 math.floor(height / 2) + 4,
                 54,
-                "SB THR",
+                "SE THR",
                 isThrottleActive,
                 16734815,
                 state.fill

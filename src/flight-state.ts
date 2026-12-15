@@ -1,8 +1,8 @@
 const name = 'FlightState';
 
 /**
- * How the heli is set to fly, beside the flight mode the top bar shows (FMStatus): the gyro on SC and the throttle hold
- * on SB, as two lights. While SH is held down (the rescue), the zone turns red and says RESCUE.
+ * How the heli is set to fly, beside the flight mode the top bar shows (FMStatus): the gyro on SF and the throttle hold
+ * on SE, as two lights. While SH is held down (the rescue), the zone turns red and says RESCUE.
  */
 const options: any[] = [
   ['GyroSource', SOURCE, 1],
@@ -40,8 +40,8 @@ function draw(widget: Widget, width: number, height: number): void {
     centered(0, 0, width, height, 'RESCUE', DBLSIZE + lcd.RGB(0xffffff));
     return;
   }
-  const gyro = getValue(widget.options.GyroSource || 'sc') >= 1024;
-  const hold = getValue(widget.options.HoldSource || 'sb') !== -1024;
+  const gyro = getValue(widget.options.GyroSource || 'sf') >= 1024;
+  const hold = getValue(widget.options.HoldSource || 'se') !== -1024;
   const gap = 8;
   const lightWidth = math.floor((width - 12 - gap) / 2);
   const lightHeight = math.min(44, height - 12);
