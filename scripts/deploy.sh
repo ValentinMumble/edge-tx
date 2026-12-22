@@ -136,6 +136,14 @@ rm -f "$card/SCRIPTS/RGBLED/heli.luac"
 python3 -I "$here/gx10_calls.py" "$card" "$backup"
 cp -X "$repo/sd-card/MODELS/M2_EVO.txt" "$repo/sd-card/MODELS/K110S.txt" "$card/MODELS/"
 python3 -I "$here/cockpit_theme.py" "$card" "$backup"
+# The M2 EVO on its built-in OMP receiver, a copy of model20 made once (m2evo_omp.py).
+python3 -I "$here/m2evo_omp.py" "$card"
+python3 -I "$here/m2evo_omp_estimate.py" "$card" "$backup"
+# The K110S's IU3 at 80 %: its tail blew out at 90 on 22 Dec 2026.
+python3 -I "$here/k110s_iu3_lower.py" "$card/MODELS/model21.yml" "$backup"
+mkdir -p "$card/SCRIPTS/MIXES"
+cp -X "$repo/sd-card/SCRIPTS/MIXES/m2omp.lua" "$card/SCRIPTS/MIXES/"
+rm -f "$card/SCRIPTS/MIXES/m2omp.luac"
 
 for folder in $folders; do
   mkdir -p "$card/WIDGETS/$folder"

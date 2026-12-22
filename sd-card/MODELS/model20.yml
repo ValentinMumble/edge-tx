@@ -1,4 +1,4 @@
-semver: 2.12.5
+semver: 2.12.4
 header: 
    name: "M2 EVO"
    modelId: 
@@ -22,7 +22,7 @@ timers:
    1:
       start: 0
       swtch: "!L10"
-      value: 995
+      value: 0
       mode: ON
       countdownBeep: 0
       minuteBeep: 0
@@ -1086,9 +1086,9 @@ flightModeData:
       fadeOut: 0
       gvars: 
          0:
-            val: 329
+            val: 356
          1:
-            val: 5
+            val: 3
          2:
             val: 0
          3:
@@ -1102,7 +1102,19 @@ flightModeData:
          7:
             val: 0
          8:
-            val: 329
+            val: 356
+         9:
+            val: 0
+         10:
+            val: 0
+         11:
+            val: 0
+         12:
+            val: 0
+         13:
+            val: 0
+         14:
+            val: 0
 thrTraceSrc: Thr
 switchWarning: 
    SB:
@@ -1121,8 +1133,6 @@ thrTrimSw: 0
 potsWarnMode: WARN_MANUAL
 jitterFilter: GLOBAL
 moduleData: 
-   0:
-      type: TYPE_NONE
    1:
       type: TYPE_MULTIMODULE
       antennaMode: MODE_PER_MODEL
@@ -1332,7 +1342,7 @@ screenData:
       layoutData: 
          zones: 
             0:
-               widgetName: "Cockpit"
+               widgetName: Cockpit
                widgetData: 
                   options: 
                      0:
@@ -1375,7 +1385,7 @@ screenData:
 topbarData: 
    zones: 
       0:
-         widgetName: "FMStatus"
+         widgetName: FMStatus
          widgetData: 
             options: 
                0:
@@ -1395,13 +1405,13 @@ topbarData:
                   value: 
                      source: P1
       1:
-         widgetName: "Session"
+         widgetName: Session
          widgetData: 
       2:
-         widgetName: "Timers"
+         widgetName: Timers
          widgetData: 
       3:
-         widgetName: "Date Time"
+         widgetName: Date Time
          widgetData: 
             options: 
                0:
@@ -1409,7 +1419,7 @@ topbarData:
                   value: 
                      color: COLIDX1
       4:
-         widgetName: "Radio Info"
+         widgetName: Radio Info
          widgetData: 
             options: 
                0:
@@ -1438,12 +1448,12 @@ topbarWidgetWidth:
 view: 0
 modelRegistrationID: "624504Q-"
 customSwitches: 
-   SW1: 
+   SW1:
+      name: ""
       type: 2POS
       group: 1
       start: START_PREVIOUS
       state: 1
-      name: ""
       onColorLuaOverride: OFF
       offColorLuaOverride: OFF
       onColor: 
@@ -1454,12 +1464,12 @@ customSwitches:
          r: 24
          g: 24
          b: 24
-   SW2: 
+   SW2:
+      name: ""
       type: 2POS
       group: 1
       start: START_PREVIOUS
       state: 0
-      name: ""
       onColorLuaOverride: OFF
       offColorLuaOverride: OFF
       onColor: 
@@ -1470,12 +1480,12 @@ customSwitches:
          r: 24
          g: 24
          b: 24
-   SW3: 
+   SW3:
+      name: ""
       type: 2POS
       group: 1
       start: START_PREVIOUS
       state: 0
-      name: ""
       onColorLuaOverride: OFF
       offColorLuaOverride: OFF
       onColor: 
@@ -1486,12 +1496,12 @@ customSwitches:
          r: 24
          g: 24
          b: 24
-   SW4: 
+   SW4:
+      name: ""
       type: 2POS
       group: 1
       start: START_PREVIOUS
       state: 0
-      name: ""
       onColorLuaOverride: OFF
       offColorLuaOverride: OFF
       onColor: 
@@ -1502,12 +1512,12 @@ customSwitches:
          r: 24
          g: 24
          b: 24
-   SW5: 
+   SW5:
+      name: ""
       type: 2POS
       group: 1
       start: START_PREVIOUS
       state: 0
-      name: ""
       onColorLuaOverride: OFF
       offColorLuaOverride: OFF
       onColor: 
@@ -1518,12 +1528,12 @@ customSwitches:
          r: 24
          g: 24
          b: 24
-   SW6: 
+   SW6:
+      name: ""
       type: 2POS
       group: 1
       start: START_PREVIOUS
       state: 0
-      name: ""
       onColorLuaOverride: OFF
       offColorLuaOverride: OFF
       onColor: 
@@ -1535,8 +1545,12 @@ customSwitches:
          g: 24
          b: 24
 cfsGroupOn: 
-   1: 
+   1:
       v: 1
+   2:
+      v: 0
+   3:
+      v: 0
 usbJoystickExtMode: 0
 usbJoystickIfMode: JOYSTICK
 usbJoystickCircularCut: 0

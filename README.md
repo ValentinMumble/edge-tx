@@ -76,9 +76,16 @@ Pack, FlyTimer, Power, Session and mAhRe start again on a new pack: its voltage 
 models reset that count only when telemetry stops while disarmed, so a telemetry dropout in flight is not a new pack;
 Session also wants it gone 15 s, so a dropout before take-off is not counted either.
 
+**The M2 EVO OMP** (`model22.yml`, made once from model20 by `m2evo_omp.py`): the M2 EVO on its own OMP receiver
+(Multi OMP, same switches: CH5 hold, CH6 idle up, CH7 3D, 6G or rescue; the heli keeps its own curves). OMP sends the
+pack's volts (A1) but no current, so the mixer script `SCRIPTS/MIXES/m2omp.lua` (`m2evo_omp_estimate.py`) copies A1
+into VFAS and sends an estimated Curr while it may spin (6.6, 9.0 and 11.1 A by idle up, the average of 42 Juice Gauge
+flights; typically 14% off a flight): the mAh count, calls and widgets work as before. Flightdown files its logs on
+the M2 EVO.
+
 **The K110S** (`model21.yml`, Futaba S-FHSS, no telemetry), switched as the M2 EVO: SC down arms, SE holds (SA and SF on the TX16S), SF down
 is 6G (self-level, else 3D), SB picks the idle up: IU1 (up) Low RPM (a steady 55%, 60 at the stick's ends; soft pitch,
-CPL, -80% to +48%, hovering at about +12% stick), IU2 65% (70 at the ends; pitch CP2, -52% to +60%, gentle around a hover at IU1's stick, so switching does not sink it, `k110s_iu2_softer.py`), IU3 90% (pitch CP3, ±90%), each throttle a gentle V and every idle up
+CPL, -80% to +48%, hovering at about +12% stick), IU2 65% (70 at the ends; pitch CP2, -52% to +60%, gentle around a hover at IU1's stick, so switching does not sink it, `k110s_iu2_softer.py`), IU3 80% (85 at the ends, down from 90 when its tail blew out on 22 Dec, `k110s_iu3_lower.py`; pitch CP3, ±90%), each throttle a gentle V and every idle up
 hovering at about +25% stick (`k110s_low_speed.py`, `k110s_low_pitch.py`, `k110s_low_inverted.py`, `k110s_low_hover.py`,
 `k110s_low_softer.py`, `k110s_low_centre.py`, `k110s_iu2_power.py`, `k110s_iu2_lower.py`, `k110s_low_lower.py`, `k110s_idle_pitch.py`). SH held is a rescue, called out as on the M2 EVO (`k110s_rescue_sound.py`), built
 as the M2 EVO's: 6G, the pitch flat, then +40% after 0.1 s (`k110s_rescue.py`, `k110s_rescue_softer.py`). Its failsafe: No pulses (`k110s_failsafe.py`). Its Pack timer counts down 4:00 of

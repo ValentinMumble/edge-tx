@@ -21,3 +21,12 @@ Models:
     labels: "Favorites"
     bitmap: "K110S.png"
     lastopen: 0
+  model22.yml:
+    hash: ""
+    name: "M2 EVO OMP"
+    mod0id: 5
+    mod1type: 6
+    mod1rf: 76
+    labels: "Favorites"
+    bitmap: "M2_EVO_o.png"
+    lastopen: 0
