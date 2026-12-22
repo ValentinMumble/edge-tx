@@ -945,7 +945,7 @@ moduleData:
             lowPowerMode: 0
             receiverTelemetryOff: 0
             receiverHigherChannels: 0
-            optionValue: 34
+            optionValue: 5
 failsafeChannels: 
    0:
       val: 2000

@@ -7,7 +7,7 @@ A copy of model20.yml (the M2 EVO on the GX10's switches), with what OMP wants i
 - CH6 the idle up: -100 normal, 0 idle up 1, +100 idle up 2, from SB (L1 to L3, as model20's motor curves);
 - CH7 the flight mode: +100 3D, -100 6G (self-level) with SF's self-level (L7) or SH's rescue (L6);
 - no channel reversed (model20 reverses CH2, CH3 and CH6 for the flight controller's SBUS input);
-- the 4-in-1 on OMP with the K110S's Freq tune (the same CC2500 chip, the same module), another receiver number.
+- the 4-in-1 on OMP with its own Freq tune (5, the middle of the range the heli answers in), another receiver number.
 The sim channels (CH10, CH11), timers, calls, widgets and logs stay as model20's. Made once: skipped when model22.yml is
 there, so later changes to model20 do not reach it.
 Usage: m2evo_omp.py <card folder>"""
@@ -25,8 +25,8 @@ if target.exists():
 source = (models / 'model20.yml').read_text()
 assert '   name: "M2 EVO"\n' in source, 'model20.yml is not the M2 EVO'
 assert 'name: "SC arm"' in source, 'model20.yml is not on the GX10 switches yet'
-k110s = (models / 'model21.yml').read_text()
-tune = re.search(r'^            optionValue: (-?\d+)$', k110s, re.M).group(1)
+# Found on the bench on 22 Dec 2026: the swash was lost at -106 and at 117, so the middle.
+tune = 5
 
 
 def mix(channel: int, source_raw: str, weight: int, switch: str, name: str, multiplex: str = 'ADD') -> str:
