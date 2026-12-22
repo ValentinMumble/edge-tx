@@ -6,7 +6,8 @@ const name = 'Cockpit';
  *   while SAFE, flipped up once ARMED, the lever up for THR ON, the box lit green, amber or red), then the warning lights:
  *   LOW RATE (SF middle, practice rates) or LEVEL (SF down, self-level on them),
  *   RESCUE (SH), LOW BATT (LOW VOLT while the low-cell alarm is on, NOT FULL when the pack was not full when plugged
- *   in), TELE (no telemetry, a green dot in its box while it comes in); the panel turns dark red while the motor
+ *   in), the signal (SIG 81, its dot green, amber near the radio's warning, the box red under it; TELE when none comes in);
+ *   the panel turns dark red while the motor
  *   can spin;
  * - the throttle as a quadrant: a detent per idle up evenly up the gate, CUT at its foot guarded in hold, the lever at
  *   the motor output (CH3), what S1 adds to it on its knob; the pitch as a collective lever against a degree scale,
@@ -68,6 +69,8 @@ type View = {
   sentRudder: number;
   packName: string;
   packMah: number;
+  /** How well the radio hears the heli (RSSI, 0 to 99), over about half a second; 0 when it hears nothing. */
+  signal: number;
   lights: Light[];
   /** Practice rates on (SF middle or down, practice_on_sc.py): calmer cyclic and rudder, the gentler pitch curve CPP. */
   practice: boolean;
@@ -121,8 +124,13 @@ const PACKS = [
 ];
 /** A new pack: its voltage back after none with the mAh count at 0 (see Session). */
 const NEW_PACK_MAH = 5;
-/** The warning light that is TELE, from 0. */
+/** The warning light that is TELE, from 0: the signal while telemetry comes in. */
 const TELE_LIGHT = 5;
+/** The radio's own low signal warning (rfAlarms in the model), and a little above it, where the dot turns amber. */
+const SIGNAL_LOW = 45;
+const SIGNAL_FAIR = 50;
+/** How far the signal shown moves to each new reading, 20 a second, so the number can be read. */
+const SIGNAL_EASE = 0.1;
 /** Under this a cell is not full when plugged in (mAhRe's level), and the % left that lights LOW BATT. */
 const FULL_CELL = 4.0;
 const LOW_FUEL = 25;
@@ -158,6 +166,7 @@ const GREEN = rgb(0x4fd18b);
 /** The pitch curve and its dot, over the green throttle lines (as on the K110Cockpit). */
 const BLUE = rgb(0x6cb4ff);
 const AMBER = 0xffb020;
+const CAUTION = rgb(AMBER);
 const RED = 0xff4d4f;
 const UNLIT = rgb(0x4d5257);
 const EDGE = rgb(0x3a3d40);
@@ -381,7 +390,11 @@ function look(widget: Widget): void {
   if (view.powered && getTime() - widget.sagAt < ALARM_EVERY) set(4, 'LOW VOLT', true, RED);
   else if (widget.notFull && view.left >= LOW_FUEL) set(4, 'NOT FULL', true, AMBER);
   else set(4, 'LOW BATT', view.powered && view.left < LOW_FUEL, RED);
-  set(TELE_LIGHT, 'TELE', getValue('RSSI') <= 0, 0x8a1c20, 0xffffff);
+  // The radio's own reading, not the sensor named RSSI: the M2 EVO OMP has two, the old receiver's first, always 0.
+  const heard = getRSSI();
+  view.signal = heard <= 0 ? 0 : view.signal <= 0 ? heard : view.signal + (heard - view.signal) * SIGNAL_EASE;
+  const shown = math.floor(view.signal + 0.5);
+  set(TELE_LIGHT, shown > 0 ? `SIG ${shown}` : 'TELE', shown < SIGNAL_LOW, 0x8a1c20, 0xffffff);
   swing(view, armed);
 }
 
@@ -887,8 +900,8 @@ function objects(widget: Widget): Waiting[] {
   };
 
   // The warning lights: their boxes are in the panel picture, dark; a lit light fills its own.
-  // TELE's box holds a green dot while telemetry comes in (its light dark then): the word and the dot centred
-  // together, the word alone centred once it lights.
+  // TELE's box reads the signal with a dot, green or amber, while it is strong enough (its light dark then): the two
+  // centred together, the word alone centred once it lights.
   // Arming and the throttle: one guarded switch across the first two lights' boxes.
   put('arm', ...armSwitch(view));
   view.lights.forEach((light, index) => {
@@ -914,8 +927,16 @@ function objects(widget: Widget): Waiting[] {
     put(
       `light${index}`,
       {...word, visible: () => light.on},
-      {...label(x + 30, 13, () => light.word, SMLSIZE, UNLIT, CENTER), visible: () => !light.on},
-      {type: 'circle', x: x + 55, y: 12, radius: 2, filled: true, color: rgb(0x4fd18b), visible: () => !light.on},
+      {...label(x + 30, 13, () => light.word, SMLSIZE, LABEL, CENTER), visible: () => !light.on},
+      {
+        type: 'circle',
+        x: x + 60,
+        y: 12,
+        radius: 2,
+        filled: true,
+        color: () => (view.signal < SIGNAL_FAIR ? CAUTION : GREEN),
+        visible: () => !light.on,
+      },
     );
   });
 
@@ -1318,6 +1339,7 @@ function create(zone: Zone, options: Options): Widget {
       sentRudder: 0,
       packName: '',
       packMah: 0,
+      signal: 0,
       lights,
       practice: false,
       practiceRate: 0,

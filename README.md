@@ -23,7 +23,7 @@ out of git (`backups/`, `update-2.12.5/`).
 - **Cockpit:** the M2 EVO's whole screen as a heli's instrument panel: warning lights (arming and the throttle as one guarded toggle in its box: its red guard closed over
   it while SAFE, swinging up once ARMED, the lever flipping up for THR ON, the box lit green, amber or red, UNARMED (THR ON small under it) in amber when
   disarmed with the throttle on;
-  LOW RATE, RESCUE, LOW BATT, LOW VOLT or NOT FULL, TELE), the throttle as a quadrant (a detent per idle up, evenly spaced, CUT
+  LOW RATE, RESCUE, LOW BATT, LOW VOLT or NOT FULL, the signal), the throttle as a quadrant (a detent per idle up, evenly spaced, CUT
   guarded in hold, what S1 adds on the lever's knob) and the pitch as a collective against a degree scale, the battery as a fuel gauge (from the charge a
   pack had when plugged in, by its volts a cell, less the mAh used; the mAh left under the %, the % said every 10% (50% with two buzzes) with
   mAhRe's sounds, the pack the 6-position buttons pick under it; three buzzes every 15 s under 25% with the motor on;
@@ -35,7 +35,7 @@ out of git (`backups/`, `update-2.12.5/`).
   a cell as a gauge, and the cyclic: a ring at the right stick, a dot at what is sent after rates and expo, the rudder
   the same way on a track under it, the values sent (A, E, R) below (the timers
   are in the top bar). The panel turns dark red while the motor can
-  spin, LOW RATE lights blue on practice rates (SF middle), LEVEL with self-level on them (SF down), RESCUE and TELE white on dark red, a green dot in TELE's box while telemetry comes in. Built from EdgeTX's LVGL objects, so the radio redraws
+  spin, LOW RATE lights blue on practice rates (SF middle), LEVEL with self-level on them (SF down), RESCUE white on dark red, the signal as a number (SIG 81) with a green dot, amber under 50, the box red under 45 (the radio's warning), TELE when no telemetry comes in. Built from EdgeTX's LVGL objects, so the radio redraws
   only what changes, and the screen keeps up at 20 frames a second (EdgeTX's most).
 - **On the GX10** (320 × 204 under its top bar, where the TX16S has 480 × 227) the Cockpit and the K110Cockpit draw a
   compact panel: the same parts moved and scaled (the arming box and the four lights across the top, then small levers,

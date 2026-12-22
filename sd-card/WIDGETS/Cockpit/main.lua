@@ -105,7 +105,8 @@ local name = "Cockpit"
 --   while SAFE, flipped up once ARMED, the lever up for THR ON, the box lit green, amber or red), then the warning lights:
 --   LOW RATE (SF middle, practice rates) or LEVEL (SF down, self-level on them),
 --   RESCUE (SH), LOW BATT (LOW VOLT while the low-cell alarm is on, NOT FULL when the pack was not full when plugged
---   in), TELE (no telemetry, a green dot in its box while it comes in); the panel turns dark red while the motor
+--   in), the signal (SIG 81, its dot green, amber near the radio's warning, the box red under it; TELE when none comes in);
+--   the panel turns dark red while the motor
 --   can spin;
 -- - the throttle as a quadrant: a detent per idle up evenly up the gate, CUT at its foot guarded in hold, the lever at
 --   the motor output (CH3), what S1 adds to it on its knob; the pitch as a collective lever against a degree scale,
@@ -161,8 +162,13 @@ local PACKS = {
 }
 --- A new pack: its voltage back after none with the mAh count at 0 (see Session).
 local NEW_PACK_MAH = 5
---- The warning light that is TELE, from 0.
+--- The warning light that is TELE, from 0: the signal while telemetry comes in.
 local TELE_LIGHT = 5
+--- The radio's own low signal warning (rfAlarms in the model), and a little above it, where the dot turns amber.
+local SIGNAL_LOW = 45
+local SIGNAL_FAIR = 50
+--- How far the signal shown moves to each new reading, 20 a second, so the number can be read.
+local SIGNAL_EASE = 0.1
 --- Under this a cell is not full when plugged in (mAhRe's level), and the % left that lights LOW BATT.
 local FULL_CELL = 4
 local LOW_FUEL = 25
@@ -197,6 +203,7 @@ local GREEN = rgb(5230987)
 --- The pitch curve and its dot, over the green throttle lines (as on the K110Cockpit).
 local BLUE = rgb(7124223)
 local AMBER = 16756768
+local CAUTION = rgb(AMBER)
 local RED = 16731471
 local UNLIT = rgb(5067351)
 local EDGE = rgb(3816768)
@@ -456,10 +463,13 @@ local function look(widget)
     else
         set(4, "LOW BATT", view.powered and view.left < LOW_FUEL, RED)
     end
+    local heard = getRSSI()
+    view.signal = heard <= 0 and 0 or (view.signal <= 0 and heard or view.signal + (heard - view.signal) * SIGNAL_EASE)
+    local shown = math.floor(view.signal + 0.5)
     set(
         TELE_LIGHT,
-        "TELE",
-        getValue("RSSI") <= 0,
+        shown > 0 and "SIG " .. tostring(shown) or "TELE",
+        shown < SIGNAL_LOW,
         9051168,
         16777215
     )
@@ -1381,18 +1391,18 @@ local function objects(widget)
                         13,
                         function() return light.word end,
                         SMLSIZE,
-                        UNLIT,
+                        LABEL,
                         CENTER
                     ),
                     {visible = function() return not light.on end}
                 ),
                 {
                     type = "circle",
-                    x = x + 55,
+                    x = x + 60,
                     y = 12,
                     radius = 2,
                     filled = true,
-                    color = rgb(5230987),
+                    color = function() return view.signal < SIGNAL_FAIR and CAUTION or GREEN end,
                     visible = function() return not light.on end
                 }
             )
@@ -2132,6 +2142,7 @@ local function create(zone, options)
             sentRudder = 0,
             packName = "",
             packMah = 0,
+            signal = 0,
             lights = lights,
             practice = false,
             practiceRate = 0,
