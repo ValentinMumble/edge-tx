@@ -11,7 +11,8 @@ const name = 'Cockpit';
  *   can spin;
  * - the throttle as a quadrant: a detent per idle up evenly up the gate, CUT at its foot guarded in hold, the lever at
  *   the motor output (CH3), what S1 adds to it on its knob; the pitch as a collective lever against a degree scale,
- *   at CH6;
+ *   at CH6; on OMP's protocol, where the heli holds its own curves, the throttle lever at the idle up sent (CH6, CUT
+ *   while hold goes out on CH5) and the pitch lever at the collective sent (CH3), in % of its travel;
  * - the battery as a fuel gauge: the charge the pack had when plugged in (by its resting volts a cell) less the mAh
  *   used, against the size of the pack picked with the 6-position buttons (the mAh left under the %, the pack under
  *   the gauge), saying the % left every 10% and warning when a pack is not full (mAhRe's sounds), when a cell sags
@@ -67,6 +68,8 @@ type View = {
   sentAileron: number;
   sentElevator: number;
   sentRudder: number;
+  /** On OMP's protocol: the heli holds the throttle and pitch curves (see OMP). */
+  omp: boolean;
   packName: string;
   packMah: number;
   /** How well the radio hears the heli (RSSI, 0 to 99), over about half a second; 0 when it hears nothing. */
@@ -126,6 +129,12 @@ const PACKS = [
 const NEW_PACK_MAH = 5;
 /** The warning light that is TELE, from 0: the signal while telemetry comes in. */
 const TELE_LIGHT = 5;
+/**
+ * OMPHOBBY's own protocol, by Multi's number: the M2 EVO's built-in receiver (m2evo_omp.py). The radio then sends the
+ * collective on CH3, throttle hold on CH5 (on above the middle) and the idle up on CH6 (-100, 0, +100 %), and never
+ * learns the throttle or the degrees the heli makes of them.
+ */
+const OMP = 77;
 /** The radio's own low signal warning (rfAlarms in the model), and a little above it, where the dot turns amber. */
 const SIGNAL_LOW = 45;
 const SIGNAL_FAIR = 50;
@@ -359,9 +368,14 @@ function look(widget: Widget): void {
   view.practiceRate = view.practice ? practiceRate() : 0;
   view.curve = getValue('sf') >= 1024 ? 'CPL' : view.practice ? 'CPP' : `CP${view.idle}`;
   view.stick = getValue('thr');
-  view.throttle = ((output(2) + 1024) / 2048) * 100;
-  view.degrees = (output(5) / 1024) * (widget.options.PitchRange || 12);
-  view.collective = (output(5) / 1024) * 100;
+  if (view.omp) {
+    // The lever at the detent of the idle up sent, by its placard's %.
+    const idles = [widget.options.Idle1, widget.options.Idle2, widget.options.Idle3];
+    const mode = output(5);
+    view.throttle = output(4) > 0 ? 0 : idles[mode < -512 ? 0 : mode <= 512 ? 1 : 2];
+  } else view.throttle = ((output(2) + 1024) / 2048) * 100;
+  view.collective = (output(view.omp ? 2 : 5) / 1024) * 100;
+  view.degrees = (view.collective / 100) * (widget.options.PitchRange || 12);
   view.aileron = getValue('ail');
   view.elevator = getValue('ele');
   view.sentAileron = output(0);
@@ -970,7 +984,8 @@ function objects(widget: Widget): Waiting[] {
       {type: 'hline', x: 33, y: y - 3, w: 7, h: 1, color: GREEN, visible: current},
       {type: 'hline', x: 33, y: y + 3, w: 7, h: 1, color: GREEN, visible: current},
       label(30, y - 5, `IU${index + 1}`, TINSIZE, () => (current() ? GREEN : MUTED), RIGHT),
-      label(30, y + 5, `${level}`, TINSIZE, DIM, RIGHT),
+      // On OMP the heli's own throttles, not these.
+      label(30, y + 5, view.omp ? '' : `${level}`, TINSIZE, DIM, RIGHT),
     );
   });
   // The throttle's T-handle across its gate: a stem out of the slot, a knob lit along its top edge and shaded along its
@@ -997,7 +1012,8 @@ function objects(widget: Widget): Waiting[] {
       },
       {type: 'hline', x: 2, y: 2, w: 42, h: 1, color: () => (view.motorOff ? rgb(0x9aa0a6) : rgb(0xffffff))},
       {type: 'hline', x: 2, y: 17, w: 42, h: 1, color: rgb(0x4a4f55)},
-      label(23, 10, () => `S1 ${view.s1 > 0 ? '+' : ''}${view.s1}`, TINSIZE, rgb(0x141619), CENTER),
+      // S1 does nothing on OMP.
+      label(23, 10, () => (view.omp ? '' : `S1 ${view.s1 > 0 ? '+' : ''}${view.s1}`), TINSIZE, rgb(0x141619), CENTER),
     ],
   });
   // The guard in hold: a striped bar across the gate above CUT, as on a real quadrant.
@@ -1027,7 +1043,7 @@ function objects(widget: Widget): Waiting[] {
     label(
       44,
       BOTTOM + 14,
-      () => (view.motorOff ? 'CUT' : `${math.floor(view.throttle + 0.5)}%`),
+      () => (view.motorOff ? 'CUT' : view.omp ? `IU${view.idle}` : `${math.floor(view.throttle + 0.5)}%`),
       SMLSIZE,
       () => (view.motorOff ? rgb(RED) : DIGITS),
       CENTER,
@@ -1041,7 +1057,9 @@ function objects(widget: Widget): Waiting[] {
     math.floor(BOTTOM - ((clamp(value, -range, range) + range) / (2 * range)) * (BOTTOM - TOP));
   for (let step = 0; step <= 4; step++) {
     const mark = -range + (step * range) / 2;
-    const text = mark === 0 ? '0' : `${mark > 0 ? '+' : ''}${math.floor(mark + 0.5)}`;
+    const degrees = mark === 0 ? '0' : `${mark > 0 ? '+' : ''}${math.floor(mark + 0.5)}`;
+    // On OMP only which way: the heli's own curve makes the degrees.
+    const text = !view.omp || mark === 0 ? degrees : step === 0 ? '-' : step === 4 ? '+' : '';
     put('levers', label(90, pitchY(mark), text, TINSIZE, mark === 0 ? LABEL : MUTED, RIGHT));
   }
   const grip = () => (view.rescue ? rgb(RED) : rgb(0xbfc5cb));
@@ -1066,7 +1084,10 @@ function objects(widget: Widget): Waiting[] {
     label(
       108,
       BOTTOM + 14,
-      () => `${view.degrees >= 0 ? '+' : ''}${math.floor(view.degrees + 0.5)}°`,
+      () => {
+        const pitch = math.floor((view.omp ? view.collective : view.degrees) + 0.5);
+        return `${pitch >= 0 ? '+' : ''}${pitch}${view.omp ? '%' : '°'}`;
+      },
       SMLSIZE,
       () => (view.rescue ? rgb(RED) : DIGITS),
       CENTER,
@@ -1337,6 +1358,7 @@ function create(zone: Zone, options: Options): Widget {
       sentElevator: 0,
       rudder: 0,
       sentRudder: 0,
+      omp: false,
       packName: '',
       packMah: 0,
       signal: 0,
@@ -1356,6 +1378,8 @@ function create(zone: Zone, options: Options): Widget {
 function update(widget: Widget, options: Options): void {
   widget.options = options;
   widget.curves = readCurves();
+  // Flightdown's stand-in for the radio has no getModule.
+  widget.view.omp = model.getModule !== undefined && model.getModule(1).protocol === OMP;
   look(widget);
   lvgl.clear();
   widget.waiting = objects(widget);

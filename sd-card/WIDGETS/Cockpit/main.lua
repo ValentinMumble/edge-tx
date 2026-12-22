@@ -110,7 +110,8 @@ local name = "Cockpit"
 --   can spin;
 -- - the throttle as a quadrant: a detent per idle up evenly up the gate, CUT at its foot guarded in hold, the lever at
 --   the motor output (CH3), what S1 adds to it on its knob; the pitch as a collective lever against a degree scale,
---   at CH6;
+--   at CH6; on OMP's protocol, where the heli holds its own curves, the throttle lever at the idle up sent (CH6, CUT
+--   while hold goes out on CH5) and the pitch lever at the collective sent (CH3), in % of its travel;
 -- - the battery as a fuel gauge: the charge the pack had when plugged in (by its resting volts a cell) less the mAh
 --   used, against the size of the pack picked with the 6-position buttons (the mAh left under the %, the pack under
 --   the gauge), saying the % left every 10% and warning when a pack is not full (mAhRe's sounds), when a cell sags
@@ -164,6 +165,10 @@ local PACKS = {
 local NEW_PACK_MAH = 5
 --- The warning light that is TELE, from 0: the signal while telemetry comes in.
 local TELE_LIGHT = 5
+--- OMPHOBBY's own protocol, by Multi's number: the M2 EVO's built-in receiver (m2evo_omp.py). The radio then sends the
+-- collective on CH3, throttle hold on CH5 (on above the middle) and the idle up on CH6 (-100, 0, +100 %), and never
+-- learns the throttle or the degrees the heli makes of them.
+local OMP = 77
 --- The radio's own low signal warning (rfAlarms in the model), and a little above it, where the dot turns amber.
 local SIGNAL_LOW = 45
 local SIGNAL_FAIR = 50
@@ -416,9 +421,15 @@ local function look(widget)
     view.practiceRate = view.practice and practiceRate() or 0
     view.curve = getValue("sf") >= 1024 and "CPL" or (view.practice and "CPP" or "CP" .. tostring(view.idle))
     view.stick = getValue("thr")
-    view.throttle = (output(2) + 1024) / 2048 * 100
-    view.degrees = output(5) / 1024 * (widget.options.PitchRange or 12)
-    view.collective = output(5) / 1024 * 100
+    if view.omp then
+        local idles = {widget.options.Idle1, widget.options.Idle2, widget.options.Idle3}
+        local mode = output(5)
+        view.throttle = output(4) > 0 and 0 or idles[(mode < -512 and 0 or (mode <= 512 and 1 or 2)) + 1]
+    else
+        view.throttle = (output(2) + 1024) / 2048 * 100
+    end
+    view.collective = output(view.omp and 2 or 5) / 1024 * 100
+    view.degrees = view.collective / 100 * (widget.options.PitchRange or 12)
     view.aileron = getValue("ail")
     view.elevator = getValue("ele")
     view.sentAileron = output(0)
@@ -1497,7 +1508,7 @@ local function objects(widget)
                 label(
                     30,
                     y + 5,
-                    tostring(level),
+                    view.omp and "" or tostring(level),
                     TINSIZE,
                     DIM,
                     RIGHT
@@ -1561,7 +1572,7 @@ local function objects(widget)
                 label(
                     23,
                     10,
-                    function() return ("S1 " .. (view.s1 > 0 and "+" or "")) .. tostring(view.s1) end,
+                    function() return view.omp and "" or ("S1 " .. (view.s1 > 0 and "+" or "")) .. tostring(view.s1) end,
                     TINSIZE,
                     rgb(1316377),
                     CENTER
@@ -1618,7 +1629,7 @@ local function objects(widget)
         label(
             44,
             BOTTOM + 14,
-            function() return view.motorOff and "CUT" or tostring(math.floor(view.throttle + 0.5)) .. "%" end,
+            function() return view.motorOff and "CUT" or (view.omp and "IU" .. tostring(view.idle) or tostring(math.floor(view.throttle + 0.5)) .. "%") end,
             SMLSIZE,
             function() return view.motorOff and rgb(RED) or DIGITS end,
             CENTER
@@ -1632,7 +1643,8 @@ local function objects(widget)
         local step = 0
         while step <= 4 do
             local mark = -range + step * range / 2
-            local text = mark == 0 and "0" or (mark > 0 and "+" or "") .. tostring(math.floor(mark + 0.5))
+            local degrees = mark == 0 and "0" or (mark > 0 and "+" or "") .. tostring(math.floor(mark + 0.5))
+            local text = (not view.omp or mark == 0) and degrees or (step == 0 and "-" or (step == 4 and "+" or ""))
             put(
                 "levers",
                 label(
@@ -1718,7 +1730,10 @@ local function objects(widget)
         label(
             108,
             BOTTOM + 14,
-            function() return ((view.degrees >= 0 and "+" or "") .. tostring(math.floor(view.degrees + 0.5))) .. "°" end,
+            function()
+                local pitch = math.floor((view.omp and view.collective or view.degrees) + 0.5)
+                return ((pitch >= 0 and "+" or "") .. tostring(pitch)) .. (view.omp and "%" or "°")
+            end,
             SMLSIZE,
             function() return view.rescue and rgb(RED) or DIGITS end,
             CENTER
@@ -2140,6 +2155,7 @@ local function create(zone, options)
             sentElevator = 0,
             rudder = 0,
             sentRudder = 0,
+            omp = false,
             packName = "",
             packMah = 0,
             signal = 0,
@@ -2157,6 +2173,7 @@ end
 local function update(widget, options)
     widget.options = options
     widget.curves = readCurves()
+    widget.view.omp = model.getModule ~= nil and model.getModule(1).protocol == OMP
     look(widget)
     lvgl.clear()
     widget.waiting = objects(widget)

@@ -24,7 +24,7 @@ out of git (`backups/`, `update-2.12.5/`).
   it while SAFE, swinging up once ARMED, the lever flipping up for THR ON, the box lit green, amber or red, UNARMED (THR ON small under it) in amber when
   disarmed with the throttle on;
   LOW RATE, RESCUE, LOW BATT, LOW VOLT or NOT FULL, the signal), the throttle as a quadrant (a detent per idle up, evenly spaced, CUT
-  guarded in hold, what S1 adds on the lever's knob) and the pitch as a collective against a degree scale, the battery as a fuel gauge (from the charge a
+  guarded in hold, what S1 adds on the lever's knob) and the pitch as a collective against a degree scale (on the M2 EVO OMP, whose heli holds its own curves: the idle up and the collective sent, in %), the battery as a fuel gauge (from the charge a
   pack had when plugged in, by its volts a cell, less the mAh used; the mAh left under the %, the % said every 10% (50% with two buzzes) with
   mAhRe's sounds, the pack the 6-position buttons pick under it; three buzzes every 15 s under 25% with the motor on;
   "low battery" and two buzzes once a cell has spent about 2 s under 3.30 V under load, counted over the last few
