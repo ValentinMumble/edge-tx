@@ -84,6 +84,11 @@ flights; typically 14% off a flight): the mAh count, calls and widgets work as b
 warnings are 25 and 15 (`m2evo_omp_alarms.py`), as OMP's signal sits around 45 whenever the motor runs. Flightdown
 files its logs on the M2 EVO.
 
+**The M2 EVO SFHSS** (`model23.yml`, made once from model20 by `m2evo_sfhss.py`): the M2 EVO on OMPHOBBY's S-FHSS
+receiver (OSHM2055, marked F108-V5) in the SBUS port. Same switches and curves, every channel reversed the other way
+(S-FHSS runs upside down against FrSky). No telemetry: its Pack timer counts down 3:00 of motor time, SA says what is
+left. Blades off for its first bind: check each stick, the motor cut, and that the motor stops with the radio off.
+
 **The K110S** (`model21.yml`, Futaba S-FHSS, no telemetry), switched as the M2 EVO: SC down arms, SE holds (SA and SF on the TX16S), SF down
 is 6G (self-level, else 3D), SB picks the idle up: IU1 (up) Low RPM (a steady 55%, 60 at the stick's ends; soft pitch,
 CPL, -80% to +48%, hovering at about +12% stick), IU2 65% (70 at the ends; pitch CP2, -52% to +60%, gentle around a hover at IU1's stick, so switching does not sink it, `k110s_iu2_softer.py`), IU3 80% (85 at the ends, down from 90 when its tail blew out on 22 Dec, `k110s_iu3_lower.py`; pitch CP3, ±90%), each throttle a gentle V and every idle up

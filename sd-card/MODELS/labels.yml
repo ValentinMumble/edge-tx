@@ -30,3 +30,12 @@ Models:
     labels: "Favorites"
     bitmap: "M2_EVO_o.png"
     lastopen: 0
+  model23.yml:
+    hash: ""
+    name: "M2 EVO SFHSS"
+    mod0id: 6
+    mod1type: 6
+    mod1rf: 20
+    labels: "Favorites"
+    bitmap: "M2_EVO_o.png"
+    lastopen: 0

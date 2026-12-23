@@ -140,6 +140,8 @@ python3 -I "$here/cockpit_theme.py" "$card" "$backup"
 python3 -I "$here/m2evo_omp.py" "$card"
 python3 -I "$here/m2evo_omp_estimate.py" "$card" "$backup"
 python3 -I "$here/m2evo_omp_alarms.py" "$card" "$backup"
+# The M2 EVO on the S-FHSS receiver (OSHM2055), a copy of model20 made once.
+python3 -I "$here/m2evo_sfhss.py" "$card"
 # The K110S's IU3 at 80 %: its tail blew out at 90 on 22 Dec 2026.
 python3 -I "$here/k110s_iu3_lower.py" "$card/MODELS/model21.yml" "$backup"
 mkdir -p "$card/SCRIPTS/MIXES"
