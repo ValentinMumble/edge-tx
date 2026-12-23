@@ -35,7 +35,7 @@ out of git (`backups/`, `update-2.12.5/`).
   a cell as a gauge, and the cyclic: a ring at the right stick, a dot at what is sent after rates and expo, the rudder
   the same way on a track under it, the values sent (A, E, R) below (the timers
   are in the top bar). The panel turns dark red while the motor can
-  spin, LOW RATE lights blue on practice rates (SF middle), LEVEL with self-level on them (SF down), RESCUE white on dark red, the signal as a number (SIG 81) with a green dot, amber under 50, the box red under 45 (the radio's warning), TELE when no telemetry comes in. Built from EdgeTX's LVGL objects, so the radio redraws
+  spin, LOW RATE lights blue on practice rates (SF middle), LEVEL with self-level on them (SF down), RESCUE white on dark red, the signal as a number (SIG 81) with a green dot, the box red under the model's low signal warning (45, or 25 on the M2 EVO OMP), amber just above it, TELE when no telemetry comes in. Built from EdgeTX's LVGL objects, so the radio redraws
   only what changes, and the screen keeps up at 20 frames a second (EdgeTX's most).
 - **On the GX10** (320 × 204 under its top bar, where the TX16S has 480 × 227) the Cockpit and the K110Cockpit draw a
   compact panel: the same parts moved and scaled (the arming box and the four lights across the top, then small levers,
@@ -80,8 +80,9 @@ Session also wants it gone 15 s, so a dropout before take-off is not counted eit
 (Multi OMP, same switches: CH5 hold, CH6 idle up, CH7 3D, 6G or rescue; the heli keeps its own curves). OMP sends the
 pack's volts (A1) but no current, so the mixer script `SCRIPTS/MIXES/m2omp.lua` (`m2evo_omp_estimate.py`) copies A1
 into VFAS and sends an estimated Curr while it may spin (6.6, 9.0 and 11.1 A by idle up, the average of 42 Juice Gauge
-flights; typically 14% off a flight): the mAh count, calls and widgets work as before. Flightdown files its logs on
-the M2 EVO.
+flights; typically 14% off a flight): the mAh count, calls and widgets work as before. Its low signal
+warnings are 25 and 15 (`m2evo_omp_alarms.py`), as OMP's signal sits around 45 whenever the motor runs. Flightdown
+files its logs on the M2 EVO.
 
 **The K110S** (`model21.yml`, Futaba S-FHSS, no telemetry), switched as the M2 EVO: SC down arms, SE holds (SA and SF on the TX16S), SF down
 is 6G (self-level, else 3D), SB picks the idle up: IU1 (up) Low RPM (a steady 55%, 60 at the stick's ends; soft pitch,

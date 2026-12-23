@@ -169,9 +169,8 @@ local TELE_LIGHT = 5
 -- collective on CH3, throttle hold on CH5 (on above the middle) and the idle up on CH6 (-100, 0, +100 %), and never
 -- learns the throttle or the degrees the heli makes of them.
 local OMP = 77
---- The radio's own low signal warning (rfAlarms in the model), and a little above it, where the dot turns amber.
-local SIGNAL_LOW = 45
-local SIGNAL_FAIR = 50
+--- How far above the model's low signal warning (its rfAlarms) the dot turns amber.
+local SIGNAL_FAIR = 5
 --- How far the signal shown moves to each new reading, 20 a second, so the number can be read.
 local SIGNAL_EASE = 0.1
 --- Under this a cell is not full when plugged in (mAhRe's level), and the % left that lights LOW BATT.
@@ -474,13 +473,14 @@ local function look(widget)
     else
         set(4, "LOW BATT", view.powered and view.left < LOW_FUEL, RED)
     end
-    local heard = getRSSI()
+    local heard, warning = getRSSI()
+    view.signalLow = warning
     view.signal = heard <= 0 and 0 or (view.signal <= 0 and heard or view.signal + (heard - view.signal) * SIGNAL_EASE)
     local shown = math.floor(view.signal + 0.5)
     set(
         TELE_LIGHT,
         shown > 0 and "SIG " .. tostring(shown) or "TELE",
-        shown < SIGNAL_LOW,
+        shown < view.signalLow,
         9051168,
         16777215
     )
@@ -1413,7 +1413,7 @@ local function objects(widget)
                     y = 12,
                     radius = 2,
                     filled = true,
-                    color = function() return view.signal < SIGNAL_FAIR and CAUTION or GREEN end,
+                    color = function() return view.signal < view.signalLow + SIGNAL_FAIR and CAUTION or GREEN end,
                     visible = function() return not light.on end
                 }
             )
@@ -2159,6 +2159,7 @@ local function create(zone, options)
             packName = "",
             packMah = 0,
             signal = 0,
+            signalLow = 0,
             lights = lights,
             practice = false,
             practiceRate = 0,

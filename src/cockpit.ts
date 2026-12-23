@@ -74,6 +74,8 @@ type View = {
   packMah: number;
   /** How well the radio hears the heli (RSSI, 0 to 99), over about half a second; 0 when it hears nothing. */
   signal: number;
+  /** The model's low signal warning: 45, or 25 on OMP (m2evo_omp_alarms.py). */
+  signalLow: number;
   lights: Light[];
   /** Practice rates on (SF middle or down, practice_on_sc.py): calmer cyclic and rudder, the gentler pitch curve CPP. */
   practice: boolean;
@@ -135,9 +137,8 @@ const TELE_LIGHT = 5;
  * learns the throttle or the degrees the heli makes of them.
  */
 const OMP = 77;
-/** The radio's own low signal warning (rfAlarms in the model), and a little above it, where the dot turns amber. */
-const SIGNAL_LOW = 45;
-const SIGNAL_FAIR = 50;
+/** How far above the model's low signal warning (its rfAlarms) the dot turns amber. */
+const SIGNAL_FAIR = 5;
 /** How far the signal shown moves to each new reading, 20 a second, so the number can be read. */
 const SIGNAL_EASE = 0.1;
 /** Under this a cell is not full when plugged in (mAhRe's level), and the % left that lights LOW BATT. */
@@ -405,10 +406,11 @@ function look(widget: Widget): void {
   else if (widget.notFull && view.left >= LOW_FUEL) set(4, 'NOT FULL', true, AMBER);
   else set(4, 'LOW BATT', view.powered && view.left < LOW_FUEL, RED);
   // The radio's own reading, not the sensor named RSSI: the M2 EVO OMP has two, the old receiver's first, always 0.
-  const heard = getRSSI();
+  const [heard, warning] = getRSSI();
+  view.signalLow = warning;
   view.signal = heard <= 0 ? 0 : view.signal <= 0 ? heard : view.signal + (heard - view.signal) * SIGNAL_EASE;
   const shown = math.floor(view.signal + 0.5);
-  set(TELE_LIGHT, shown > 0 ? `SIG ${shown}` : 'TELE', shown < SIGNAL_LOW, 0x8a1c20, 0xffffff);
+  set(TELE_LIGHT, shown > 0 ? `SIG ${shown}` : 'TELE', shown < view.signalLow, 0x8a1c20, 0xffffff);
   swing(view, armed);
 }
 
@@ -948,7 +950,7 @@ function objects(widget: Widget): Waiting[] {
         y: 12,
         radius: 2,
         filled: true,
-        color: () => (view.signal < SIGNAL_FAIR ? CAUTION : GREEN),
+        color: () => (view.signal < view.signalLow + SIGNAL_FAIR ? CAUTION : GREEN),
         visible: () => !light.on,
       },
     );
@@ -1362,6 +1364,7 @@ function create(zone: Zone, options: Options): Widget {
       packName: '',
       packMah: 0,
       signal: 0,
+      signalLow: 0,
       lights,
       practice: false,
       practiceRate: 0,

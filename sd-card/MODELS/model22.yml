@@ -924,8 +924,8 @@ switchWarning:
       pos: up
 rssiSource: none
 rfAlarms: 
-   warning: 45
-   critical: 42
+   warning: 25
+   critical: 15
 thrTrimSw: 0
 potsWarnMode: WARN_MANUAL
 jitterFilter: GLOBAL

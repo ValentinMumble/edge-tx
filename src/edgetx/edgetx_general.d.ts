@@ -275,7 +275,8 @@ declare function getGlobalTimer(): void;
 declare function getLogicalSwitchValue(): void;
 declare function getRAS(): void;
 declare function getRotEncSpeed(): void;
-declare function getRSSI(): number;
+/** The signal (0 when no telemetry comes in), then the model's low and critical warnings. */
+declare function getRSSI(): LuaMultiReturn<[number, number, number]>;
 declare function getRtcTime(): void;
 declare function getShmVar(): void;
 declare function getSourceIndex(source: string): number;

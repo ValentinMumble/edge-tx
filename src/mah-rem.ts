@@ -181,7 +181,7 @@ function PlayPercentRemaining(): void {
     }
   }
 
-  if (BatRemPer <= 0 && AtZeroPlayedCount < PlayAtZero && getRSSI() > 0) {
+  if (BatRemPer <= 0 && AtZeroPlayedCount < PlayAtZero && getRSSI()[0] > 0) {
     print(BatRemPer, AtZeroPlayedCount);
     playFile(soundDirPath + 'BatNo.wav');
     AtZeroPlayedCount = AtZeroPlayedCount + 1;
